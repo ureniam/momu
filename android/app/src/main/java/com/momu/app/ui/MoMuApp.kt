@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -14,7 +15,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.zIndex
 import com.momu.app.data.*
+import com.momu.app.service.ColabKeepAliveService
 import com.momu.app.service.ModelMonitorService
 import com.momu.app.ui.theme.*
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +40,7 @@ fun MoMuApp(
     val api = remember { BrokerApi(prefs) }
 
     var activeTab by remember { mutableStateOf(requestedTab ?: "connect") }
+    val keepAliveRunning by ColabKeepAliveService.isRunning.collectAsState()
 
     LaunchedEffect(requestedTab) {
         if (!requestedTab.isNullOrBlank()) {
@@ -167,6 +171,18 @@ fun MoMuApp(
                         label = { Text("Connect") }
                     )
                     NavigationBarItem(
+                        selected = activeTab == "colab",
+                        onClick = { activeTab = "colab" },
+                        icon = {
+                            Icon(
+                                Icons.Default.Terminal,
+                                contentDescription = "Colab",
+                                tint = if (status.workerOnline) FitGreen else LocalContentColor.current
+                            )
+                        },
+                        label = { Text("Colab") }
+                    )
+                    NavigationBarItem(
                         selected = activeTab == "models",
                         onClick = {
                             activeTab = "models"
@@ -188,19 +204,59 @@ fun MoMuApp(
                             refreshKeys()
                         },
                         icon = { Icon(Icons.Default.VpnKey, contentDescription = "API Keys") },
-                        label = { Text("API Keys") }
+                        label = { Text("Keys") }
                     )
                 }
             }
         }
     ) { innerPadding ->
-        Box(modifier = Modifier.padding(innerPadding)) {
+        val toggleKeepAlive: (Boolean) -> Unit = { enable ->
+            if (enable) {
+                runCatching { ColabKeepAliveService.start(ctx) }
+                toast("Keep-Alive ON: Colab stays awake in background!")
+            } else {
+                runCatching { ColabKeepAliveService.stop(ctx) }
+                toast("Keep-Alive turned OFF")
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            // Persistent Embedded Colab WebView (always mounted when logged in so it NEVER disconnects on tab switch!)
+            if (isLoggedIn) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .zIndex(if (activeTab == "colab") 2f else 0f)
+                ) {
+                    PersistentColabPane(
+                        visible = activeTab == "colab",
+                        status = status,
+                        pairing = pairing,
+                        keepAliveOn = keepAliveRunning,
+                        onToggleKeepAlive = toggleKeepAlive,
+                        onToast = ::toast
+                    )
+                }
+            }
+
+            if (!isLoggedIn || activeTab != "colab") {
+                Surface(
+                    color = BgObsidian,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .zIndex(1f)
+                ) {
             when (if (!isLoggedIn) "connect" else activeTab) {
                 "connect" -> ConnectScreen(
                     prefs = prefs,
                     isLoggedIn = isLoggedIn,
                     status = status,
                     pairing = pairing,
+                    keepAliveOn = keepAliveRunning,
                     busy = busy,
                     onLogin = { url, user, pass ->
                         scope.launch {
@@ -215,6 +271,7 @@ fun MoMuApp(
                         }
                     },
                     onLogout = {
+                        runCatching { ColabKeepAliveService.stop(ctx) }
                         prefs.clearSession()
                         isLoggedIn = false
                         activeTab = "connect"
@@ -260,6 +317,8 @@ fun MoMuApp(
                                 }
                         }
                     },
+                    onToggleKeepAlive = toggleKeepAlive,
+                    onOpenInAppColab = { activeTab = "colab" },
                     onToggleDirectMode = { enabled, directUrl ->
                         prefs.directMode = enabled
                         prefs.directUrl = directUrl
@@ -414,6 +473,8 @@ fun MoMuApp(
                     onRefreshKeys = { refreshKeys() },
                     onToast = ::toast
                 )
+            }
+                }
             }
         }
     }

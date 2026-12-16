@@ -37,6 +37,7 @@ fun ConnectScreen(
     isLoggedIn: Boolean,
     status: WorkerStatus,
     pairing: PairingInfo,
+    keepAliveOn: Boolean,
     busy: Boolean,
     onLogin: (brokerUrl: String, username: String, password: String) -> Unit,
     onLogout: () -> Unit,
@@ -45,6 +46,8 @@ fun ConnectScreen(
     onRotatePairing: () -> Unit,
     onRefreshStatus: () -> Unit,
     onUnloadModel: () -> Unit,
+    onToggleKeepAlive: (Boolean) -> Unit,
+    onOpenInAppColab: () -> Unit,
     onToggleDirectMode: (enabled: Boolean, directUrl: String) -> Unit,
     onGoToModels: () -> Unit,
     onToast: (String) -> Unit
@@ -349,27 +352,20 @@ fun ConnectScreen(
                     Text("2. Connect & Start Colab GPU", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
                 Text(
-                    "Tap the button below to open the Colab GPU Launcher inside MoMu. Copy the 1-line command (or open the pre-set T4 notebook) and press Play once -- your GPU links automatically!",
+                    "Run Google Colab directly INSIDE MoMu! Tap below to open the T4 GPU notebook in the built-in Colab tab with Keep-Alive active so your GPU stays connected while you switch to Models & Studio.",
                     fontSize = 12.sp,
                     color = TextSecondary
                 )
 
-                // Big Start Colab GPU Button (opens public pre-set T4 GPU Colab notebook directly!)
+                // Big Start Colab GPU Button (opens IN-APP persistent Colab tab + enables Keep-Alive!)
                 Button(
                     onClick = {
                         if (pairing.code.isNotBlank()) {
                             copyToClipboard(ctx, "MoMu Pairing Code", pairing.code)
-                            onToast("Pairing code copied! Paste in Colab & press Play.")
+                            onToast("Pairing code copied! Paste in Colab tab & press Play.")
                         }
-                        val colabUrl = pairing.colabCreateUrl.ifBlank {
-                            "https://colab.research.google.com/github/ureniam/momu/blob/main/colab/momu_worker.ipynb"
-                        }
-                        runCatching {
-                            CustomTabsIntent.Builder().setShowTitle(true).build()
-                                .launchUrl(ctx, Uri.parse(colabUrl))
-                        }.onFailure {
-                            onToast("Open in browser: $colabUrl")
-                        }
+                        if (!keepAliveOn) onToggleKeepAlive(true)
+                        onOpenInAppColab()
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -379,19 +375,62 @@ fun ConnectScreen(
                 ) {
                     Icon(Icons.Default.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Start Colab GPU (T4 Notebook)", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                    Text("Start Colab GPU (Inside App)", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                }
+
+                // Keep-Alive + Battery Unrestricted Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilterChip(
+                        selected = keepAliveOn,
+                        onClick = { onToggleKeepAlive(!keepAliveOn) },
+                        label = {
+                            Text(
+                                if (keepAliveOn) "Keep-Alive: ON" else "Keep-Alive: OFF",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.Bolt,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = if (keepAliveOn) Color.Black else FitGreen
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = FitGreen,
+                            selectedLabelColor = Color.Black
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedButton(
+                        onClick = { openBatteryUnrestricted(ctx, onToast) },
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.BatteryChargingFull, contentDescription = null, modifier = Modifier.size(16.dp), tint = ColabAmber)
+                        Spacer(Modifier.width(4.dp))
+                        Text("No Sleep", fontSize = 12.sp, color = ColabAmber)
+                    }
                 }
 
                 OutlinedButton(
                     onClick = {
-                        if (pairing.oneLiner.isNotBlank()) {
-                            copyToClipboard(ctx, "MoMu Colab Command", pairing.oneLiner)
-                            onToast("1-Line GPU command copied!")
+                        if (pairing.code.isNotBlank()) {
+                            copyToClipboard(ctx, "MoMu Pairing Code", pairing.code)
+                            onToast("Pairing code copied! Opening in Chrome...")
                         }
-                        val targetUrl = pairing.launcherUrl.ifBlank { "${prefs.brokerUrl}/colab?code=${pairing.code}" }
+                        val colabUrl = pairing.colabCreateUrl.ifBlank {
+                            "https://colab.research.google.com/github/ureniam/momu/blob/main/colab/momu_worker.ipynb"
+                        }
                         runCatching {
                             CustomTabsIntent.Builder().setShowTitle(true).build()
-                                .launchUrl(ctx, Uri.parse(targetUrl))
+                                .launchUrl(ctx, Uri.parse(colabUrl))
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -399,7 +438,7 @@ fun ConnectScreen(
                 ) {
                     Icon(Icons.Default.OpenInBrowser, contentDescription = null, modifier = Modifier.size(16.dp), tint = AccentCyan)
                     Spacer(Modifier.width(6.dp))
-                    Text("Open Web Launcher & Download .ipynb", fontSize = 12.sp, color = AccentCyan)
+                    Text("Or Open Colab in Chrome (Fallback)", fontSize = 12.sp, color = AccentCyan)
                 }
 
                 // Pairing Code & 1-liner helper

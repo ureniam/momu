@@ -214,14 +214,25 @@ class MoMuWorker:
                 }
                 self._ensure_ml_deps(category, task, use_4bit)
 
-                # Query exact model repo size from HuggingFace for accurate ETA
+                # Smart ignore patterns: avoid downloading duplicate single-file checkpoints
+                # when a diffusers repo (model_index.json) also hosts old monolithic .safetensors
                 total_bytes = 0
+                ignore_pats = ["*.msgpack", "*.h5", "*.ot", "flax_model*", "tf_model*"]
                 try:
                     api = HfApi(token=token)
                     info = api.model_info(repo_id, files_metadata=True)
+                    fnames = [s.rfilename or "" for s in (info.siblings or [])]
+                    has_model_index = "model_index.json" in fnames
+                    if has_model_index:
+                        # Skip root-level standalone checkpoints (e.g. LTX-Video hosts multiple 10GB+ root checkpoints)
+                        for fn in fnames:
+                            if "/" not in fn and fn.endswith((".safetensors", ".ckpt", ".pt", ".bin")):
+                                ignore_pats.append(fn)
                     for sib in info.siblings or []:
                         fn = sib.rfilename or ""
                         if fn.endswith((".md", ".png", ".jpg", ".gif", ".h5", ".ot", ".msgpack")):
+                            continue
+                        if fn in ignore_pats:
                             continue
                         if getattr(sib, "size", None):
                             total_bytes += int(sib.size)
@@ -271,7 +282,7 @@ class MoMuWorker:
                         repo_id=repo_id,
                         local_dir=str(local_dir),
                         token=token,
-                        ignore_patterns=["*.msgpack", "*.h5", "*.ot", "flax_model*", "tf_model*"],
+                        ignore_patterns=ignore_pats,
                     )
                 finally:
                     done_flag.set()
@@ -665,8 +676,20 @@ class MoMuWorker:
                     print("[MoMu] Connected to Broker! Open your MoMu Android App now.", flush=True)
 
                     async def telemetry_loop():
+                        tick = 0
                         while True:
-                            await ws.send(json.dumps({"type": "telemetry", "data": self.build_telemetry()}))
+                            telem = self.build_telemetry()
+                            await ws.send(json.dumps({"type": "telemetry", "data": telem}))
+                            tick += 1
+                            # Print periodic keepalive status every 60s so Colab cell stays visibly active
+                            if tick % 30 == 0:
+                                ts = time.strftime("%H:%M:%S")
+                                print(
+                                    f"[MoMu {ts}] Alive | {telem.get('gpu_name')} | "
+                                    f"VRAM {telem.get('vram_used_mb')}/{telem.get('vram_total_mb')} MB | "
+                                    f"Model: {telem.get('model_id') or 'idle'} ({telem.get('model_status')})",
+                                    flush=True,
+                                )
                             await asyncio.sleep(2.0)
 
                     t_task = asyncio.create_task(telemetry_loop())

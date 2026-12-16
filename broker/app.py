@@ -287,8 +287,25 @@ h1{{margin:0 0 6px;font-size:24px;color:#38bdf8}}
   <div class="row"><span>Loaded Model</span><span>{model}</span></div>
   <div class="row"><span>OpenAI Gateway</span><span><code>{PUBLIC_BASE_URL}/v1</code></span></div>
   <a class="btn" href="/colab">Open Colab GPU Launcher</a>
+  <a class="btn" href="/apk" style="background:#38bdf8;color:#082f49;margin-left:8px">Download MoMu APK</a>
 </div>
 </body></html>"""
+
+
+@app.api_route("/apk", methods=["GET", "HEAD"])
+async def download_apk():
+    candidates = [
+        Path(os.environ.get("MOMU_APK_PATH", "/root/momu-broker/dist/MoMu-v1.1.0.apk")),
+        Path("/root/momu-broker/dist/MoMu-v1.0.0.apk"),
+    ]
+    apk_path = next((p for p in candidates if p.exists()), None)
+    if not apk_path:
+        raise HTTPException(status_code=404, detail="APK not uploaded on broker yet")
+    return FileResponse(
+        str(apk_path),
+        media_type="application/vnd.android.package-archive",
+        filename=apk_path.name,
+    )
 
 
 @app.get("/colab", response_class=HTMLResponse)
