@@ -1,0 +1,24 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer GPU chip frame -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#22C55E"
+        android:strokeWidth="4"
+        android:pathData="M28,28 L80,28 Q84,28 84,32 L84,76 Q84,80 80,80 L28,80 Q24,80 24,76 L24,32 Q24,28 28,28 Z" />
+    <!-- Stylized M monogram inside GPU die -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M34,68 L34,40 L54,58 L74,40 L74,68" />
+    <!-- Emerald indicator dot -->
+    <path
+        android:fillColor="#22C55E"
+        android:pathData="M54,34 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+</vector>
