@@ -91,9 +91,10 @@ fun PersistentColabPane(
                 userAgentString = MOBILE_CHROME_UA
                 mediaPlaybackRequiresUserGesture = false
             }
+            val wv = this
             CookieManager.getInstance().apply {
                 setAcceptCookie(true)
-                setAcceptThirdPartyCookies(this@apply, true)
+                setAcceptThirdPartyCookies(wv, true)
             }
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
