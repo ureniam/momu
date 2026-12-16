@@ -353,6 +353,11 @@ class MoMuWorker:
                     )
                     if hasattr(pipe, "safety_checker"):
                         pipe.safety_checker = None
+                    if hasattr(pipe, "upcast_vae"):
+                        try:
+                            pipe.upcast_vae()
+                        except Exception:
+                            pass
                     if device == "cuda":
                         try:
                             pipe.enable_model_cpu_offload()
@@ -361,19 +366,28 @@ class MoMuWorker:
                     self.loaded_obj = pipe
 
                 elif task in ("text2vid", "img2vid"):
-                    from diffusers import DiffusionPipeline
+                    from diffusers import DiffusionPipeline, DPMSolverMultistepScheduler
 
-                    pipe = DiffusionPipeline.from_pretrained(str(local_dir), torch_dtype=dtype)
+                    is_ms_t2v = "text-to-video-ms" in (repo_id or "").lower()
+                    # ModelScope T2V 1.7B produces noise in fp16 on Turing/T4 GPUs -> force float32!
+                    vid_dtype = torch.float32 if is_ms_t2v else dtype
+                    pipe = DiffusionPipeline.from_pretrained(str(local_dir), torch_dtype=vid_dtype)
+                    if is_ms_t2v:
+                        try:
+                            pipe.scheduler = DPMSolverMultistepScheduler.from_config(pipe.scheduler.config)
+                        except Exception:
+                            pass
                     if device == "cuda":
                         try:
                             pipe.enable_model_cpu_offload()
                         except Exception:
                             pipe = pipe.to(device)
-                        if hasattr(pipe, "vae"):
-                            if hasattr(pipe.vae, "enable_slicing"):
-                                pipe.vae.enable_slicing()
-                            if hasattr(pipe.vae, "enable_tiling"):
-                                pipe.vae.enable_tiling()
+                        if hasattr(pipe, "enable_vae_slicing"):
+                            pipe.enable_vae_slicing()
+                        elif hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_slicing"):
+                            pipe.vae.enable_slicing()
+                        if not is_ms_t2v and hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_tiling"):
+                            pipe.vae.enable_tiling()
                     self.loaded_obj = pipe
 
                 elif task == "stt":
@@ -585,27 +599,61 @@ class MoMuWorker:
             elif task in ("text2vid", "img2vid"):
                 from diffusers.utils import export_to_video
 
-                steps = min(int(params.get("steps", 20) or 20), 30)
-                num_frames = max(16, min(49, int(params.get("duration_sec", 3) or 3) * 8))
+                is_ms_t2v = "text-to-video-ms" in (self.model_id or "").lower()
+                raw_steps = int(params.get("steps", 50 if is_ms_t2v else 25) or (50 if is_ms_t2v else 25))
+                if is_ms_t2v:
+                    # ModelScope T2V 1.7B breaks above 256x256 or with too-low steps/guidance
+                    steps = max(40, min(raw_steps if raw_steps > 25 else 50, 60))
+                    num_frames = max(16, min(32, int(params.get("duration_sec", 3) or 3) * 8))
+                    vid_kwargs: Dict[str, Any] = {
+                        "prompt": prompt,
+                        "num_inference_steps": steps,
+                        "num_frames": num_frames,
+                        "height": 256,
+                        "width": 256,
+                        "guidance_scale": 9.0,
+                    }
+                    neg = params.get("negative_prompt")
+                    if neg:
+                        vid_kwargs["negative_prompt"] = neg
+                else:
+                    steps = max(10, min(raw_steps, 60))
+                    num_frames = max(16, min(49, int(params.get("duration_sec", 3) or 3) * 8))
+                    vid_kwargs = {
+                        "prompt": prompt,
+                        "num_inference_steps": steps,
+                        "num_frames": num_frames,
+                    }
+
                 with torch.inference_mode():
-                    res = self.loaded_obj(
-                        prompt=prompt,
-                        num_inference_steps=steps,
-                        num_frames=num_frames,
-                    )
+                    res = self.loaded_obj(**vid_kwargs)
                 frames = res.frames[0]
+                raw_mp4 = Path(tempfile.mkstemp(prefix="momu_vid_raw_", suffix=".mp4")[1])
                 out_file = Path(tempfile.mkstemp(prefix="momu_vid_", suffix=".mp4")[1])
                 try:
-                    export_to_video(frames, str(out_file), fps=8)
-                    mid = self._upload_output_media(out_file, "video/mp4")
+                    export_to_video(frames, str(raw_mp4), fps=8)
+                    # Re-encode to universal H.264 yuv420p for smooth web & Android ExoPlayer playback
+                    ff = subprocess.run(
+                        [
+                            "ffmpeg", "-y", "-i", str(raw_mp4),
+                            "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                            "-movflags", "+faststart", str(out_file),
+                        ],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                    )
+                    upload_path = out_file if (ff.returncode == 0 and out_file.exists() and out_file.stat().st_size > 0) else raw_mp4
+                    mid = self._upload_output_media(upload_path, "video/mp4")
+                    meta_info = f"256x256 fp32, {steps} steps, cfg 9" if is_ms_t2v else f"{steps} steps"
                     return {
                         "ok": True,
-                        "text": f"Video generated in {time.time() - t0:.1f}s ({num_frames} frames)",
+                        "text": f"Video generated in {time.time() - t0:.1f}s ({num_frames} frames, {meta_info})",
                         "media_id": mid,
                         "media_type": "video",
                         "elapsed_sec": round(time.time() - t0, 2),
                     }
                 finally:
+                    raw_mp4.unlink(missing_ok=True)
                     out_file.unlink(missing_ok=True)
 
             elif task == "stt":
