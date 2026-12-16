@@ -33,6 +33,7 @@ from models_catalog import CURATED_MODELS, evaluate_gpu_fit, search_huggingface_
 PUBLIC_BASE_URL = os.environ.get("MOMU_PUBLIC_URL", "https://momu.duckdns.org").rstrip("/")
 MEDIA_DIR = Path(os.environ.get("MOMU_MEDIA_DIR", "/root/momu-broker/media"))
 COLAB_DIR = Path(os.environ.get("MOMU_COLAB_DIR", "/root/momu-broker/colab"))
+STATIC_DIR = Path(os.environ.get("MOMU_STATIC_DIR", "/root/momu-broker/static"))
 MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="MoMu Colab AI Broker", version="1.0.0")
@@ -259,6 +260,12 @@ async def health():
 
 @app.get("/", response_class=HTMLResponse)
 async def root_page():
+    index_file = STATIC_DIR / "index.html"
+    if index_file.exists():
+        return HTMLResponse(
+            content=index_file.read_text(encoding="utf-8"),
+            headers={"Cache-Control": "no-cache"},
+        )
     w = state.get_active_worker()
     status_badge = "ONLINE" if w else "OFFLINE"
     gpu = w.telemetry.get("gpu_name", "No GPU Connected") if w else "No Colab Connected"

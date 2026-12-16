@@ -1,0 +1,1053 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070a0f">
+<title>MoMu Web Studio - Colab GPU AI Broker</title>
+<style>
+:root{
+  --bg:#070a0f;
+  --surface:#0e141d;
+  --elev:#141d2a;
+  --border:#202f42;
+  --border-hi:#314763;
+  --text:#eef4fa;
+  --muted:#8fa3ba;
+  --green:#22c55e;
+  --green-bg:#052614;
+  --green-bd:#166534;
+  --red:#ef4444;
+  --red-bg:#2d0a0d;
+  --red-bd:#7f1d1d;
+  --amber:#f59e0b;
+  --amber-bg:#291a04;
+  --cyan:#38bdf8;
+  --yellow:#facc15;
+  --radius:14px;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  --sans:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100%;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font-family:inherit;color:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.hidden{display:none!important}
+
+/* Login Gate */
+#loginView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 0%,#0f2238 0%,var(--bg) 62%)}
+.login-card{width:100%;max-width:420px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:28px;box-shadow:0 24px 64px rgba(0,0,0,.55)}
+.brand-mark{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.chip-icon{width:44px;height:44px;border-radius:12px;background:#0a1522;border:1.5px solid var(--green);display:grid;place-items:center;font-weight:900;font-size:20px;color:var(--cyan);font-family:var(--mono)}
+.login-card h1{margin:0;font-size:24px;letter-spacing:-.02em}
+.login-card .sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+
+/* App Shell */
+#appShell{display:flex;min-height:100vh}
+.sidebar{width:236px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:18px 14px;position:sticky;top:0;height:100vh;flex-shrink:0}
+.nav-list{display:flex;flex-direction:column;gap:6px;margin-top:18px;flex:1}
+.nav-btn{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:11px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:14px;font-weight:600;cursor:pointer;text-align:left;transition:background .15s,color .15s,border-color .15s}
+.nav-btn:hover{background:var(--elev);color:var(--text)}
+.nav-btn.active{background:var(--green-bg);color:var(--green);border-color:var(--green-bd)}
+.sidebar-foot{display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--border)}
+
+.main-col{flex:1;min-width:0;display:flex;flex-direction:column}
+
+/* Persistent Hardware Telemetry Bar */
+.telemetry-bar{position:sticky;top:0;z-index:20;background:rgba(14,20,29,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tel-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--red);flex-shrink:0}
+.dot.on{background:var(--green);box-shadow:0 0 10px var(--green)}
+.tel-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--elev);border:1px solid var(--border)}
+.tel-pill.on{background:var(--green-bg);border-color:var(--green-bd);color:var(--green)}
+.tel-pill.off{background:var(--red-bg);border-color:var(--red-bd);color:var(--red)}
+.tel-pill.cyan{color:var(--cyan)}
+.tel-pill.amber{background:var(--amber-bg);border-color:#854d0e;color:var(--amber)}
+.tel-right{display:flex;align-items:center;gap:8px}
+
+.content{padding:20px;max-width:1240px;width:100%;margin:0 auto;flex:1}
+
+/* Cards & Forms */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+.card.green-box{background:linear-gradient(180deg,rgba(5,38,20,.62),var(--surface));border-color:var(--green-bd)}
+.card.red-box{background:linear-gradient(180deg,rgba(45,10,13,.62),var(--surface));border-color:var(--red-bd)}
+.card.amber-box{border-color:#784509}
+.card h2{margin:0 0 6px;font-size:17px;letter-spacing:-.01em}
+.card h3{margin:0 0 6px;font-size:15px}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid-models{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+
+label.fld{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px;font-weight:600}
+input[type=text],input[type=password],input[type=number],textarea,select{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--text)}
+input:focus,textarea:focus,select:focus{border-color:var(--cyan)}
+textarea{resize:vertical;min-height:76px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 15px;border-radius:10px;border:1px solid var(--border);background:var(--elev);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;text-decoration:none;transition:filter .15s,border-color .15s}
+.btn:hover:not(:disabled){filter:brightness(1.12);border-color:var(--border-hi)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-green{background:var(--green);color:#04200f;border-color:var(--green)}
+.btn-amber{background:var(--amber);color:#1f1302;border-color:var(--amber)}
+.btn-cyan{background:var(--cyan);color:#041e2e;border-color:var(--cyan)}
+.btn-yellow{background:var(--yellow);color:#1d1802;border-color:var(--yellow)}
+.btn-red{background:var(--red-bg);color:var(--red);border-color:var(--red-bd)}
+.btn-sm{padding:6px 10px;font-size:12px;border-radius:8px}
+.btn-full{width:100%}
+
+/* Progress Bars */
+.pbar{width:100%;height:9px;background:var(--bg);border-radius:999px;overflow:hidden;border:1px solid var(--border)}
+.pbar > span{display:block;height:100%;background:var(--green);transition:width .3s ease}
+.pbar.cyan > span{background:var(--cyan)}
+
+/* Filter Chips */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{padding:7px 13px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer}
+.chip.active{background:var(--green-bg);border-color:var(--green);color:var(--green)}
+.chip.amber.active{background:var(--amber);border-color:var(--amber);color:#1b1102}
+
+/* Badges */
+.tag{display:inline-flex;align-items:center;padding:3px 8px;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:var(--bg);border:1px solid var(--border);color:var(--muted)}
+.tag.green{background:var(--green-bg);border-color:var(--green);color:var(--green)}
+.tag.red{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+.tag.amber{background:var(--amber-bg);border-color:#92400e;color:var(--amber)}
+.tag.cyan{color:var(--cyan);border-color:#0e4f6e}
+.tag.yellow{color:var(--yellow);border-color:#854d0e}
+
+/* Code / Copy Box */
+.code-box{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:12px;color:var(--cyan);word-break:break-all;white-space:pre-wrap}
+
+/* Studio Feed */
+.studio-feed{display:flex;flex-direction:column;gap:12px;min-height:280px;max-height:56vh;overflow-y:auto;padding-right:4px;margin-bottom:14px}
+.msg{border-radius:14px;padding:13px 15px;border:1px solid var(--border);background:var(--surface)}
+.msg.user{background:var(--elev);border-color:var(--border-hi)}
+.msg.ai{border-color:var(--green-bd)}
+.msg-body{white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.55;margin-top:6px}
+.msg img{max-width:100%;max-height:420px;border-radius:10px;margin-top:10px;display:block}
+.msg video,.msg audio{width:100%;max-width:560px;border-radius:10px;margin-top:10px;display:block}
+
+/* Toast */
+#toast{position:fixed;right:18px;bottom:82px;z-index:90;background:#0b1724;border:1px solid var(--cyan);color:var(--text);padding:11px 16px;border-radius:11px;font-size:13px;font-weight:600;box-shadow:0 12px 36px rgba(0,0,0,.55);max-width:340px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+
+/* Mobile Bottom Nav */
+.mobile-nav{display:none}
+@media (max-width:900px){
+  .sidebar{display:none}
+  .grid-2{grid-template-columns:1fr}
+  .content{padding:14px 12px 86px}
+  .telemetry-bar{padding:8px 12px}
+  .mobile-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--border);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .mobile-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:none;background:transparent;color:var(--muted);padding:7px 4px;border-radius:10px;font-size:11px;font-weight:700;cursor:pointer}
+  .mobile-nav button.active{color:var(--green);background:var(--green-bg)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ==================== LOGIN VIEW ==================== -->
+<section id="loginView">
+  <div class="login-card">
+    <div class="brand-mark">
+      <div class="chip-icon">M</div>
+      <div>
+        <h1>MoMu Web Studio</h1>
+        <p class="sub">Colab GPU AI Broker &amp; OpenAI Gateway</p>
+      </div>
+    </div>
+    <p class="muted" style="margin-bottom:14px">Sign in with your MoMu Broker credentials to control your Google Colab GPU, HuggingFace models, multimodal Studio, and API keys from any browser.</p>
+    <form id="loginForm">
+      <label class="fld" for="loginUser">Username</label>
+      <input id="loginUser" type="text" autocomplete="username" placeholder="Username" required>
+      <label class="fld" for="loginPass">Password</label>
+      <input id="loginPass" type="password" autocomplete="current-password" placeholder="Password" required>
+      <div id="loginErr" class="muted" style="color:var(--red);margin-top:8px;min-height:18px"></div>
+      <button type="submit" id="loginBtn" class="btn btn-green btn-full" style="margin-top:8px;padding:12px">Sign In to MoMu Broker</button>
+    </form>
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)" class="between">
+      <a class="btn btn-sm" href="/apk">Download Android APK</a>
+      <a class="btn btn-sm" href="https://github.com/ureniam/momu" target="_blank" rel="noopener">GitHub Repo</a>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== MAIN APP SHELL ==================== -->
+<div id="appShell" class="hidden">
+  <aside class="sidebar">
+    <div class="brand-mark" style="margin-bottom:6px">
+      <div class="chip-icon" style="width:38px;height:38px;font-size:17px">M</div>
+      <div>
+        <div style="font-weight:900;font-size:18px">MoMu</div>
+        <div style="font-size:11px;color:var(--cyan)">Web Studio</div>
+      </div>
+    </div>
+    <nav class="nav-list" aria-label="Primary">
+      <button class="nav-btn active" data-tab="connect">Connect &amp; GPU</button>
+      <button class="nav-btn" data-tab="models">HF Models (Green/Red)</button>
+      <button class="nav-btn" data-tab="studio">Multimodal Studio</button>
+      <button class="nav-btn" data-tab="keys">API Keys (/v1)</button>
+    </nav>
+    <div class="sidebar-foot">
+      <button id="notifBtn" class="btn btn-sm btn-full">Enable Ready Alerts</button>
+      <a class="btn btn-sm btn-full" href="/apk">Android APK (Latest)</a>
+      <button id="logoutBtn" class="btn btn-sm btn-red btn-full">Sign Out</button>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <!-- Persistent Hardware Telemetry Bar -->
+    <header class="telemetry-bar">
+      <div class="tel-left">
+        <span id="gpuPill" class="tel-pill off"><span id="gpuDot" class="dot"></span><span id="gpuLabel">COLAB OFFLINE</span></span>
+        <span id="vramPill" class="tel-pill mono">VRAM: --</span>
+        <span id="modelPill" class="tel-pill cyan">Model: Idle</span>
+        <span id="etaPill" class="tel-pill amber hidden">ETA: --</span>
+      </div>
+      <div class="tel-right">
+        <button id="refreshBtn" class="btn btn-sm">Refresh</button>
+        <a class="btn btn-sm btn-amber" id="topColabBtn" href="https://colab.research.google.com/github/ureniam/momu/blob/main/colab/momu_worker.ipynb" target="_blank" rel="noopener">Open Colab</a>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ==================== TAB 1: CONNECT & GPU ==================== -->
+      <section id="tab-connect">
+        <div id="gpuCard" class="card">
+          <div class="between">
+            <div>
+              <h2>Live Colab GPU Telemetry</h2>
+              <div id="gpuSub" class="muted">Start Google Colab below and press Play once to link your free T4 GPU.</div>
+            </div>
+            <div class="row">
+              <button id="unloadBtn" class="btn btn-sm btn-red hidden">Unload Model</button>
+              <button id="goModelsBtn" class="btn btn-sm btn-green">Browse Models</button>
+            </div>
+          </div>
+          <div id="gpuStatsWrap" class="hidden" style="margin-top:14px">
+            <div class="between" style="font-size:12px;margin-bottom:5px">
+              <span class="muted">GPU VRAM Utilization</span>
+              <span id="vramText" class="mono" style="color:var(--green);font-weight:700">0 / 15 GB</span>
+            </div>
+            <div class="pbar"><span id="vramBar" style="width:0%"></span></div>
+            <div class="row" style="margin-top:10px;font-size:12px;color:var(--muted)">
+              <span id="ramText" class="mono">RAM: --</span>
+              <span>|</span>
+              <span id="diskText" class="mono">Disk Free: --</span>
+              <span>|</span>
+              <span id="activeModelText" class="mono" style="color:var(--cyan)">Model: None</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Step 1: HuggingFace Connect -->
+          <div id="hfCard" class="card">
+            <div class="between">
+              <h2>1. HuggingFace Account</h2>
+              <span id="hfBadge" class="tag">Not Connected</span>
+            </div>
+            <p class="muted">Connect your HuggingFace Access Token (<span class="mono">hf_...</span>) to load gated, private, censored, or uncensored models on Colab.</p>
+            <label class="fld" for="hfTokenInput">HuggingFace Token</label>
+            <input id="hfTokenInput" type="password" placeholder="hf_xxxxxxxxxxxxxxxxx">
+            <div class="row" style="margin-top:10px">
+              <button id="hfConnectBtn" class="btn btn-yellow" style="flex:1">Connect HuggingFace</button>
+              <button id="hfDisconnectBtn" class="btn btn-red hidden">Disconnect</button>
+            </div>
+          </div>
+
+          <!-- Step 2: Colab Launch & Pairing -->
+          <div class="card amber-box">
+            <div class="between">
+              <h2>2. Start Google Colab GPU</h2>
+              <span class="tag amber">T4 GPU Pre-Set</span>
+            </div>
+            <p class="muted">Tap below to copy your Pairing Code and open the MoMu T4 Notebook in a side tab. Paste code &amp; click <b>Play</b> once -- GPU links automatically!</p>
+            <div class="between" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:10px 0">
+              <div>
+                <div style="font-size:11px;color:var(--muted)">Worker Pairing Code</div>
+                <div id="pairCodeText" class="mono" style="font-size:16px;font-weight:800;color:var(--cyan)">Loading...</div>
+              </div>
+              <div class="row">
+                <button id="copyPairBtn" class="btn btn-sm">Copy</button>
+                <button id="rotatePairBtn" class="btn btn-sm">Rotate</button>
+              </div>
+            </div>
+            <div class="row" style="margin-top:10px">
+              <button id="launchColabBtn" class="btn btn-amber" style="flex:1">Copy Code &amp; Start Colab GPU</button>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <button id="copyOneLinerBtn" class="btn btn-sm" style="flex:1">Copy 1-Line Colab Command</button>
+              <a id="downloadNbBtn" class="btn btn-sm" href="/colab/notebook.ipynb" download="momu_worker.ipynb">Download .ipynb</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: HF MODELS (GREEN / RED) ==================== -->
+      <section id="tab-models" class="hidden">
+        <!-- Live Download Progress & ETA Banner -->
+        <div id="progressCard" class="card hidden">
+          <div class="between">
+            <div>
+              <div id="progPhase" class="tag cyan">DOWNLOADING</div>
+              <h3 id="progModel" style="margin-top:6px">Model</h3>
+            </div>
+            <div id="progEta" class="tel-pill amber mono">ETA: Estimating...</div>
+          </div>
+          <div class="pbar cyan" style="margin:10px 0"><span id="progBar" style="width:0%"></span></div>
+          <div class="between" style="font-size:12px">
+            <span id="progDetail" class="mono">0% (0.00 / 0.00 GB)</span>
+            <span id="progSpeed" class="mono" style="color:var(--cyan)">0 MB/s</span>
+          </div>
+          <div id="progMsg" class="muted" style="margin-top:6px"></div>
+          <div id="progActions" class="row hidden" style="margin-top:10px">
+            <button id="progGoStudioBtn" class="btn btn-green">Open Studio &amp; Run Model</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="between">
+            <div>
+              <h2>HuggingFace Model Explorer</h2>
+              <div id="fitGpuSubtitle" class="muted">Checking GPU VRAM compatibility...</div>
+            </div>
+            <div class="row">
+              <span class="tag green">GREEN = Fits GPU</span>
+              <span class="tag red">RED = Too Big</span>
+              <label class="row" style="font-size:13px;font-weight:700;cursor:pointer;margin-left:6px">
+                <input id="quant4bit" type="checkbox" checked style="width:auto"> 4-bit Quant
+              </label>
+            </div>
+          </div>
+
+          <form id="hfSearchForm" class="row" style="margin-top:12px">
+            <input id="hfSearchInput" type="text" placeholder="Search any HuggingFace model or paste owner/model (e.g. dolphin, abliterated, flux, whisper)..." style="flex:1">
+            <button type="submit" class="btn btn-cyan">Search HF</button>
+            <button type="button" id="hfClearSearchBtn" class="btn hidden">Clear</button>
+          </form>
+
+          <div class="chips" id="catChips">
+            <button class="chip active" data-cat="all">All</button>
+            <button class="chip" data-cat="text">Text</button>
+            <button class="chip" data-cat="image">Image</button>
+            <button class="chip" data-cat="video">Video</button>
+            <button class="chip" data-cat="audio">Audio</button>
+            <button class="chip amber" id="uncensoredChip">Uncensored Only</button>
+          </div>
+        </div>
+
+        <div id="modelsGrid" class="grid-models"></div>
+      </section>
+
+      <!-- ==================== TAB 3: MULTIMODAL STUDIO ==================== -->
+      <section id="tab-studio" class="hidden">
+        <div class="card">
+          <div class="between">
+            <div>
+              <h2 id="studioModelTitle">No Ready Model Loaded</h2>
+              <div id="studioModelSub" class="muted">Load any GREEN model in HF Models tab to run Text, Photo, Video, or Audio AI.</div>
+            </div>
+            <div class="row">
+              <button id="toggleParamsBtn" class="btn btn-sm">Parameters</button>
+              <button id="clearChatBtn" class="btn btn-sm">Clear</button>
+            </div>
+          </div>
+
+          <div id="studioParams" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+            <div class="grid-2">
+              <div>
+                <label class="fld" for="sysPromptInput">System Prompt (Optional)</label>
+                <input id="sysPromptInput" type="text" placeholder="Optional instruction or uncensored persona">
+              </div>
+              <div class="row">
+                <div style="flex:1">
+                  <label class="fld" for="tempInput">Temperature</label>
+                  <input id="tempInput" type="number" step="0.1" min="0" max="1.5" value="0.7">
+                </div>
+                <div style="flex:1">
+                  <label class="fld" for="stepsInput">Steps</label>
+                  <input id="stepsInput" type="number" min="1" max="50" value="20">
+                </div>
+                <div style="flex:1">
+                  <label class="fld" for="sizeInput">Image Size</label>
+                  <select id="sizeInput"><option value="512">512x512</option><option value="768">768x768</option><option value="1024">1024x1024</option></select>
+                </div>
+                <div style="flex:1">
+                  <label class="fld" for="durInput">Dur (sec)</label>
+                  <input id="durInput" type="number" min="2" max="12" value="4">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="studioFeed" class="studio-feed">
+          <div class="card" style="text-align:center;padding:34px 18px">
+            <h3>MoMu Multimodal Studio</h3>
+            <p class="muted">Attach a Photo, Video, or Audio file or type a prompt below to run directly on your connected Colab GPU.</p>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:0">
+          <div class="row" style="margin-bottom:8px">
+            <label class="btn btn-sm" style="cursor:pointer">Attach Photo <input id="photoFile" type="file" accept="image/*" class="hidden"></label>
+            <label class="btn btn-sm" style="cursor:pointer">Attach Video <input id="videoFile" type="file" accept="video/*" class="hidden"></label>
+            <label class="btn btn-sm" style="cursor:pointer">Attach Audio <input id="audioFile" type="file" accept="audio/*" class="hidden"></label>
+            <span id="attachBadge" class="tag green hidden"></span>
+            <button id="clearAttachBtn" class="btn btn-sm btn-red hidden">Remove</button>
+          </div>
+          <form id="inferForm" class="row" style="align-items:flex-end">
+            <textarea id="promptInput" placeholder="Type prompt for Text chat, Photo/Video vision, Image/Video generation, TTS or Music..." style="flex:1"></textarea>
+            <button type="submit" id="sendBtn" class="btn btn-green" style="height:48px;padding:0 22px">Run GPU</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: API KEYS (/v1) ==================== -->
+      <section id="tab-keys" class="hidden">
+        <div class="card">
+          <h2>OpenAI-Compatible API Gateway</h2>
+          <p class="muted">Use generated <span class="mono">sk-momu-...</span> keys inside Tanzia, Hermes, Cursor, SillyTavern, or Python scripts -- routed directly to your live Colab GPU model.</p>
+          <div class="between" style="margin-top:10px">
+            <div class="code-box" id="v1UrlBox" style="flex:1">https://momu.duckdns.org/v1</div>
+            <button id="copyV1Btn" class="btn">Copy Base URL</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Generate New API Key</h3>
+          <form id="createKeyForm" class="row" style="margin-top:8px">
+            <input id="newKeyName" type="text" placeholder="Key label (e.g. Tanzia, My Python App)" style="flex:1">
+            <button type="submit" class="btn btn-green">Generate API Key</button>
+          </form>
+          <div id="newKeyResult" class="card green-box hidden" style="margin-top:12px;margin-bottom:0">
+            <div class="tag green" style="margin-bottom:8px">Copy Now - Shown Once</div>
+            <div id="newKeyRaw" class="code-box"></div>
+            <div class="row" style="margin-top:10px">
+              <button id="copyNewKeyBtn" class="btn btn-green btn-sm">Copy API Key</button>
+              <button id="copyCurlBtn" class="btn btn-cyan btn-sm">Copy curl Example</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="between" style="margin-bottom:10px">
+            <h3>Saved API Keys</h3>
+            <button id="refreshKeysBtn" class="btn btn-sm">Refresh</button>
+          </div>
+          <div id="keysList" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Mobile Bottom Tabs -->
+<nav id="mobileNav" class="mobile-nav hidden" aria-label="Mobile navigation">
+  <button class="active" data-tab="connect">Connect</button>
+  <button data-tab="models">Models</button>
+  <button data-tab="studio">Studio</button>
+  <button data-tab="keys">API Keys</button>
+</nav>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const state = {
+    token: localStorage.getItem('momu_token') || '',
+    tab: 'connect',
+    status: null,
+    pairing: null,
+    category: 'all',
+    uncensoredOnly: false,
+    use4bit: true,
+    searchQuery: '',
+    lastReadySeq: Number(localStorage.getItem('momu_ready_seq') || '0'),
+    attachedFile: null,
+    attachedType: null,
+    messages: [],
+    v1Base: location.origin + '/v1',
+    lastRawKey: '',
+    pollTimer: null
+  };
+
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  async function copyText(text, label) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(label || 'Copied!');
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      toast(label || 'Copied!');
+    }
+  }
+
+  function playReadyChime() {
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      [523.25, 659.25, 783.99].forEach((freq, i) => {
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        g.gain.setValueAtTime(0.08, ac.currentTime + i * 0.12);
+        g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + i * 0.12 + 0.35);
+        osc.connect(g);
+        g.connect(ac.destination);
+        osc.start(ac.currentTime + i * 0.12);
+        osc.stop(ac.currentTime + i * 0.12 + 0.36);
+      });
+    } catch {}
+  }
+
+  function notifyModelReady(modelId, gpuName) {
+    playReadyChime();
+    toast('READY: ' + modelId + ' is running on ' + gpuName + '!');
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification('MoMu: Model Ready on GPU!', {
+        body: modelId + ' finished loading on ' + gpuName + '. Open Studio to run!'
+      });
+    }
+  }
+
+  function fmtEta(sec) {
+    if (sec == null || sec < 0) return 'Estimating...';
+    if (sec === 0) return 'Done';
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return m > 0 ? m + 'm ' + s + 's left' : s + 's left';
+  }
+
+  async function api(path, opts = {}) {
+    const headers = Object.assign({}, opts.headers || {});
+    if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
+    if (opts.json !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(opts.json);
+    }
+    const r = await fetch(path, { method: opts.method || 'GET', headers, body: opts.body });
+    const txt = await r.text();
+    let data = {};
+    try { data = JSON.parse(txt); } catch { data = { detail: txt }; }
+    if (!r.ok) {
+      if (r.status === 401 && path !== '/api/auth/login') {
+        logout();
+      }
+      throw new Error(data.detail || ('HTTP ' + r.status));
+    }
+    return data;
+  }
+
+  function switchTab(tab) {
+    state.tab = tab;
+    ['connect', 'models', 'studio', 'keys'].forEach((t) => {
+      $('tab-' + t).classList.toggle('hidden', t !== tab);
+    });
+    document.querySelectorAll('[data-tab]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.tab === tab);
+    });
+    if (tab === 'models') loadModels();
+    if (tab === 'keys') loadKeys();
+  }
+
+  function showLoggedIn(yes) {
+    $('loginView').classList.toggle('hidden', yes);
+    $('appShell').classList.toggle('hidden', !yes);
+    $('mobileNav').classList.toggle('hidden', !yes);
+    if (yes) {
+      refreshAll();
+      startPolling();
+    } else {
+      clearInterval(state.pollTimer);
+    }
+  }
+
+  function logout() {
+    state.token = '';
+    localStorage.removeItem('momu_token');
+    showLoggedIn(false);
+  }
+
+  function renderStatus(st) {
+    const prevOnline = state.status ? state.status.worker_online : null;
+    const prevVram = state.status ? state.status.vram_total_mb : null;
+    state.status = st;
+
+    const online = !!st.worker_online;
+    $('gpuDot').classList.toggle('on', online);
+    $('gpuPill').className = 'tel-pill ' + (online ? 'on' : 'off');
+    $('gpuLabel').textContent = online ? (st.gpu_name + ' ONLINE') : 'COLAB OFFLINE';
+
+    const vTot = st.vram_total_mb ? (st.vram_total_mb / 1024).toFixed(1) : '--';
+    const vUsed = st.vram_total_mb ? (st.vram_used_mb / 1024).toFixed(1) : '--';
+    $('vramPill').textContent = online ? ('VRAM: ' + vUsed + '/' + vTot + ' GB') : 'VRAM: Preview 15 GB';
+
+    const mStat = st.model_status || 'offline';
+    $('modelPill').textContent = st.model_id ? (st.model_id.split('/').pop() + ' (' + mStat.toUpperCase() + ')') : ('Model: ' + mStat.toUpperCase());
+
+    const p = st.progress || {};
+    const busyLoad = mStat === 'downloading' || mStat === 'loading';
+    $('etaPill').classList.toggle('hidden', !busyLoad);
+    if (busyLoad) {
+      $('etaPill').textContent = Math.round(p.percent || 0) + '% | ' + fmtEta(p.eta_seconds);
+    }
+
+    // Connect GPU Card
+    $('gpuCard').className = 'card ' + (online ? 'green-box' : '');
+    $('gpuStatsWrap').classList.toggle('hidden', !online);
+    $('unloadBtn').classList.toggle('hidden', !online || !st.model_id);
+    $('gpuSub').textContent = online
+      ? ('Connected to ' + st.gpu_name + ' (' + (st.connected_seconds || 0) + 's uptime)')
+      : 'Start Google Colab below and press Play once to link your free T4 GPU.';
+    if (online) {
+      const pct = st.vram_total_mb > 0 ? Math.min(100, Math.round((st.vram_used_mb / st.vram_total_mb) * 100)) : 0;
+      $('vramBar').style.width = pct + '%';
+      $('vramText').textContent = vUsed + ' / ' + vTot + ' GB (' + pct + '%)';
+      $('ramText').textContent = 'RAM: ' + (st.ram_used_gb || 0).toFixed(1) + '/' + (st.ram_total_gb || 0).toFixed(1) + ' GB';
+      $('diskText').textContent = 'Disk Free: ' + (st.disk_free_gb || 0).toFixed(1) + ' GB';
+      $('activeModelText').textContent = 'Model: ' + (st.model_id || 'None') + ' [' + mStat + ']';
+    }
+
+    // HF Status
+    const hfOn = !!st.hf_connected;
+    $('hfCard').className = 'card ' + (hfOn ? 'green-box' : '');
+    $('hfBadge').className = 'tag ' + (hfOn ? 'green' : '');
+    $('hfBadge').textContent = hfOn ? ('@' + (st.hf_username || 'connected')) : 'Not Connected';
+    $('hfDisconnectBtn').classList.toggle('hidden', !hfOn);
+
+    // Download Progress Card on Models tab
+    const showProg = ['downloading', 'loading', 'ready', 'error'].includes(mStat);
+    $('progressCard').classList.toggle('hidden', !showProg);
+    if (showProg) {
+      $('progressCard').className = 'card ' + (mStat === 'ready' ? 'green-box' : mStat === 'error' ? 'red-box' : '');
+      $('progPhase').className = 'tag ' + (mStat === 'ready' ? 'green' : mStat === 'error' ? 'red' : 'cyan');
+      $('progPhase').textContent = mStat.toUpperCase();
+      $('progModel').textContent = st.model_id || 'Model';
+      $('progEta').textContent = mStat === 'ready' ? 'READY' : ('ETA: ' + fmtEta(p.eta_seconds));
+      $('progBar').style.width = Math.min(100, Math.max(0, p.percent || 0)) + '%';
+      $('progDetail').textContent = Math.round(p.percent || 0) + '% (' + (p.downloaded_gb || 0).toFixed(2) + ' / ' + (p.total_gb || 0).toFixed(2) + ' GB)';
+      $('progSpeed').textContent = (p.speed_mbps > 0 ? (p.speed_mbps + ' MB/s') : (p.phase || mStat));
+      $('progMsg').textContent = st.model_error || p.message || '';
+      $('progActions').classList.toggle('hidden', mStat !== 'ready');
+    }
+
+    // Studio Header
+    $('studioModelTitle').textContent = (mStat === 'ready' && st.model_id) ? st.model_id : 'No Ready Model Loaded';
+    $('studioModelTitle').style.color = mStat === 'ready' ? 'var(--green)' : 'var(--amber)';
+    $('studioModelSub').textContent = mStat === 'ready'
+      ? ('Task: ' + (st.model_task || 'chat').toUpperCase() + ' | GPU: ' + st.gpu_name)
+      : 'Pick a GREEN model in HF Models tab and wait for Ready.';
+    $('sendBtn').disabled = mStat !== 'ready';
+
+    // Fire Ready Notification when a new model finishes loading!
+    if (mStat === 'ready' && st.ready_event_id && st.ready_event_id > state.lastReadySeq) {
+      state.lastReadySeq = st.ready_event_id;
+      localStorage.setItem('momu_ready_seq', String(st.ready_event_id));
+      notifyModelReady(st.ready_model_id || st.model_id || 'Model', st.gpu_name || 'Colab GPU');
+    }
+
+    // Refresh model GREEN/RED fit whenever GPU state changes
+    if (prevOnline !== null && (prevOnline !== online || prevVram !== st.vram_total_mb)) {
+      if (state.tab === 'models') loadModels();
+    }
+  }
+
+  async function refreshStatus() {
+    try {
+      const st = await api('/api/status');
+      renderStatus(st);
+    } catch {}
+  }
+
+  async function refreshPairing(rotate = false) {
+    try {
+      const p = await api(rotate ? '/api/colab/pairing/rotate' : '/api/colab/pairing', { method: rotate ? 'POST' : 'GET' });
+      state.pairing = p;
+      $('pairCodeText').textContent = p.code || '--';
+      if (p.colab_create_url) $('topColabBtn').href = p.colab_create_url;
+      if (p.notebook_download_url) $('downloadNbBtn').href = p.notebook_download_url;
+    } catch (e) { toast('Pairing error: ' + e.message); }
+  }
+
+  async function loadModels() {
+    const grid = $('modelsGrid');
+    grid.innerHTML = '<div class="muted" style="padding:18px">Loading HuggingFace models &amp; computing GPU VRAM fit...</div>';
+    try {
+      const url = state.searchQuery
+        ? ('/api/models/search?q=' + encodeURIComponent(state.searchQuery) + '&category=' + state.category + '&use_4bit=' + state.use4bit)
+        : ('/api/models/catalog?category=' + state.category + '&uncensored_only=' + state.uncensoredOnly + '&use_4bit=' + state.use4bit);
+      const data = await api(url);
+      $('fitGpuSubtitle').textContent = (data.preview_gpu ? 'Previewing for ' : 'Live GPU: ') + data.gpu_name + ' (' + data.gpu_vram_gb + ' GB VRAM)';
+      renderModels(data.models || []);
+    } catch (e) {
+      grid.innerHTML = '<div class="card red-box">Failed to load models: ' + escapeHtml(e.message) + '</div>';
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function renderModels(models) {
+    const grid = $('modelsGrid');
+    if (!models.length) {
+      grid.innerHTML = '<div class="card">No models found. Try another category or search any HuggingFace repo ID.</div>';
+      return;
+    }
+    const st = state.status || {};
+    const online = !!st.worker_online;
+    const busy = st.model_status === 'downloading' || st.model_status === 'loading';
+
+    grid.innerHTML = models.map((m, idx) => {
+      const green = !!m.compatible;
+      const isRunning = st.model_id === m.repo_id && st.model_status === 'ready';
+      const btnHtml = isRunning
+        ? `<button class="btn btn-cyan btn-full" data-open-studio="1">Running Now - Open Studio</button>`
+        : `<button class="btn ${green ? 'btn-green' : 'btn-red'} btn-full" data-load-idx="${idx}" ${(!online || busy) ? 'disabled' : ''}>${
+            !online ? 'Start Colab GPU First' : green ? 'Load &amp; Run on Colab GPU' : 'Too Big for GPU (Force Try)'
+          }</button>`;
+
+      return `<article class="card ${green ? 'green-box' : 'red-box'}" style="margin:0;display:flex;flex-direction:column;justify-content:space-between;gap:10px">
+        <div>
+          <div class="between" style="align-items:flex-start">
+            <div style="min-width:0;flex:1">
+              <div style="font-weight:800;font-size:15px">${escapeHtml(m.name)}</div>
+              <div class="mono" style="font-size:11px;color:var(--muted);word-break:break-all">${escapeHtml(m.repo_id)}</div>
+            </div>
+            <span class="tag ${green ? 'green' : 'red'}">${green ? 'FITS GPU' : 'TOO BIG'}</span>
+          </div>
+          <div class="row" style="margin:8px 0;gap:6px">
+            <span class="tag cyan">${escapeHtml(m.category)}</span>
+            <span class="tag">${escapeHtml(m.task)}</span>
+            ${m.uncensored ? '<span class="tag amber">UNCENSORED</span>' : ''}
+            ${m.gated ? '<span class="tag yellow">HF TOKEN</span>' : ''}
+          </div>
+          <p class="muted" style="margin:0 0 8px;font-size:12px">${escapeHtml(m.description)}</p>
+          <div style="font-size:12px;font-weight:700;color:${green ? 'var(--green)' : 'var(--red)'}">${escapeHtml(m.fit_reason)}</div>
+        </div>
+        ${btnHtml}
+      </article>`;
+    }).join('');
+
+    grid.querySelectorAll('[data-open-studio]').forEach((b) => b.addEventListener('click', () => switchTab('studio')));
+    grid.querySelectorAll('[data-load-idx]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const m = models[Number(b.dataset.loadIdx)];
+        if (!m.compatible) {
+          if (!confirm(m.repo_id + ' is marked RED (' + m.fit_reason + '). Loading it may cause CUDA Out-of-Memory. Force try anyway?')) return;
+        }
+        try {
+          await api('/api/models/load', {
+            method: 'POST',
+            json: { repo_id: m.repo_id, category: m.category, task: m.task, use_4bit: state.use4bit }
+          });
+          toast('Downloading ' + m.name + ' on Colab GPU! Ready alert armed.');
+          await refreshStatus();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (e) { toast('Load failed: ' + e.message); }
+      });
+    });
+  }
+
+  function renderStudio() {
+    const feed = $('studioFeed');
+    if (!state.messages.length) {
+      feed.innerHTML = '<div class="card" style="text-align:center;padding:34px 18px"><h3>MoMu Multimodal Studio</h3><p class="muted">Attach a Photo, Video, or Audio file or type a prompt below to run directly on your connected Colab GPU.</p></div>';
+      return;
+    }
+    feed.innerHTML = state.messages.map((m, i) => {
+      let mediaHtml = '';
+      if (m.mediaUrl) {
+        if (m.mediaType === 'image') mediaHtml = `<img src="${escapeHtml(m.mediaUrl)}" alt="Generated image">`;
+        else if (m.mediaType === 'video') mediaHtml = `<video src="${escapeHtml(m.mediaUrl)}" controls playsinline></video>`;
+        else if (m.mediaType === 'audio') mediaHtml = `<audio src="${escapeHtml(m.mediaUrl)}" controls></audio>`;
+        if (!m.isUser) {
+          mediaHtml += `<div style="margin-top:8px"><a class="btn btn-sm" href="${escapeHtml(m.mediaUrl)}" download>Download ${escapeHtml((m.mediaType || 'file').toUpperCase())}</a></div>`;
+        }
+      }
+      return `<div class="msg ${m.isUser ? 'user' : 'ai'}">
+        <div class="between" style="font-size:11px">
+          <strong style="color:${m.isUser ? 'var(--cyan)' : 'var(--green)'}">${m.isUser ? 'YOU' : 'MOMU GPU'}</strong>
+          <div class="row">
+            ${m.elapsedSec ? `<span class="mono muted">${m.elapsedSec}s</span>` : ''}
+            ${m.text ? `<button class="btn btn-sm" data-copy-msg="${i}">Copy</button>` : ''}
+          </div>
+        </div>
+        ${m.text ? `<div class="msg-body">${escapeHtml(m.text)}</div>` : ''}
+        ${mediaHtml}
+      </div>`;
+    }).join('');
+    feed.scrollTop = feed.scrollHeight;
+    feed.querySelectorAll('[data-copy-msg]').forEach((b) => {
+      b.addEventListener('click', () => copyText(state.messages[Number(b.dataset.copyMsg)].text, 'Reply copied!'));
+    });
+  }
+
+  async function loadKeys() {
+    try {
+      const data = await api('/api/keys');
+      state.v1Base = data.base_url || (location.origin + '/v1');
+      $('v1UrlBox').textContent = state.v1Base;
+      const list = $('keysList');
+      if (!data.keys || !data.keys.length) {
+        list.innerHTML = '<div class="muted">No API keys yet. Generate one above.</div>';
+        return;
+      }
+      list.innerHTML = data.keys.map((k) => `
+        <div class="between" style="background:var(--bg);border:1px solid ${k.revoked ? 'var(--red-bd)' : 'var(--border)'};border-radius:10px;padding:10px 12px">
+          <div>
+            <div style="font-weight:700;font-size:14px">${escapeHtml(k.name)}</div>
+            <div class="mono" style="font-size:12px;color:var(--cyan)">${escapeHtml(k.key_prefix)}</div>
+            <div style="font-size:11px;color:${k.revoked ? 'var(--red)' : 'var(--green)'}">${k.requests_count} calls | ${k.revoked ? 'REVOKED' : 'ACTIVE'}</div>
+          </div>
+          <div class="row">
+            ${!k.revoked ? `<button class="btn btn-sm" data-revoke="${escapeHtml(k.id)}">Revoke</button>` : ''}
+            <button class="btn btn-sm btn-red" data-del="${escapeHtml(k.id)}">Delete</button>
+          </div>
+        </div>`).join('');
+      list.querySelectorAll('[data-revoke]').forEach((b) => b.addEventListener('click', async () => {
+        await api('/api/keys/' + b.dataset.revoke + '/revoke', { method: 'POST' });
+        toast('Key revoked');
+        loadKeys();
+      }));
+      list.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
+        await api('/api/keys/' + b.dataset.del, { method: 'DELETE' });
+        toast('Key deleted');
+        loadKeys();
+      }));
+    } catch (e) { toast('Keys error: ' + e.message); }
+  }
+
+  function refreshAll() {
+    refreshStatus();
+    refreshPairing(false);
+    if (state.tab === 'models') loadModels();
+    if (state.tab === 'keys') loadKeys();
+  }
+
+  function startPolling() {
+    clearInterval(state.pollTimer);
+    state.pollTimer = setInterval(refreshStatus, 2500);
+  }
+
+  // ==================== EVENT WIRING ====================
+  $('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('loginErr').textContent = '';
+    $('loginBtn').disabled = true;
+    try {
+      const res = await api('/api/auth/login', {
+        method: 'POST',
+        json: { username: $('loginUser').value.trim(), password: $('loginPass').value }
+      });
+      state.token = res.token;
+      localStorage.setItem('momu_token', res.token);
+      $('loginPass').value = '';
+      showLoggedIn(true);
+      toast('Signed in to MoMu Web Studio!');
+    } catch (err) {
+      $('loginErr').textContent = err.message;
+    } finally {
+      $('loginBtn').disabled = false;
+    }
+  });
+
+  document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  $('logoutBtn').addEventListener('click', logout);
+  $('refreshBtn').addEventListener('click', refreshAll);
+  $('goModelsBtn').addEventListener('click', () => switchTab('models'));
+  $('progGoStudioBtn').addEventListener('click', () => switchTab('studio'));
+
+  $('notifBtn').addEventListener('click', async () => {
+    if (!('Notification' in window)) return toast('Browser notifications not supported');
+    const perm = await Notification.requestPermission();
+    toast(perm === 'granted' ? 'Model Ready browser alerts enabled!' : 'Notification permission: ' + perm);
+  });
+
+  $('hfConnectBtn').addEventListener('click', async () => {
+    const tk = $('hfTokenInput').value.trim();
+    if (!tk) return toast('Enter your HuggingFace token (hf_...)');
+    try {
+      const res = await api('/api/hf/verify', { method: 'POST', json: { hf_token: tk, save_on_broker: true } });
+      $('hfTokenInput').value = '';
+      toast('HuggingFace connected as @' + res.username);
+      refreshStatus();
+    } catch (e) { toast('HF verify failed: ' + e.message); }
+  });
+
+  $('hfDisconnectBtn').addEventListener('click', async () => {
+    await api('/api/hf/disconnect', { method: 'DELETE' });
+    toast('HuggingFace disconnected');
+    refreshStatus();
+  });
+
+  $('copyPairBtn').addEventListener('click', () => state.pairing && copyText(state.pairing.code, 'Pairing code copied!'));
+  $('rotatePairBtn').addEventListener('click', () => refreshPairing(true));
+  $('copyOneLinerBtn').addEventListener('click', () => state.pairing && copyText(state.pairing.one_liner, '1-Line Colab command copied!'));
+  $('launchColabBtn').addEventListener('click', () => {
+    if (state.pairing && state.pairing.code) copyText(state.pairing.code, 'Pairing code copied! Paste in Colab & click Play.');
+    const u = (state.pairing && state.pairing.colab_create_url) || 'https://colab.research.google.com/github/ureniam/momu/blob/main/colab/momu_worker.ipynb';
+    window.open(u, '_blank', 'noopener');
+  });
+
+  $('unloadBtn').addEventListener('click', async () => {
+    await api('/api/models/unload', { method: 'POST' });
+    toast('Unloading Colab GPU VRAM...');
+    refreshStatus();
+  });
+
+  $('quant4bit').addEventListener('change', (e) => { state.use4bit = e.target.checked; loadModels(); });
+  $('catChips').querySelectorAll('[data-cat]').forEach((c) => {
+    c.addEventListener('click', () => {
+      state.category = c.dataset.cat;
+      $('catChips').querySelectorAll('[data-cat]').forEach((x) => x.classList.toggle('active', x === c));
+      loadModels();
+    });
+  });
+  $('uncensoredChip').addEventListener('click', () => {
+    state.uncensoredOnly = !state.uncensoredOnly;
+    $('uncensoredChip').classList.toggle('active', state.uncensoredOnly);
+    loadModels();
+  });
+  $('hfSearchForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    state.searchQuery = $('hfSearchInput').value.trim();
+    $('hfClearSearchBtn').classList.toggle('hidden', !state.searchQuery);
+    loadModels();
+  });
+  $('hfClearSearchBtn').addEventListener('click', () => {
+    state.searchQuery = '';
+    $('hfSearchInput').value = '';
+    $('hfClearSearchBtn').classList.add('hidden');
+    loadModels();
+  });
+
+  // Studio Attachments & Inference
+  function setAttachment(file, type) {
+    if (!file) return;
+    state.attachedFile = file;
+    state.attachedType = type;
+    $('attachBadge').textContent = type.toUpperCase() + ': ' + file.name;
+    $('attachBadge').classList.remove('hidden');
+    $('clearAttachBtn').classList.remove('hidden');
+  }
+  function clearAttachment() {
+    state.attachedFile = null;
+    state.attachedType = null;
+    $('photoFile').value = '';
+    $('videoFile').value = '';
+    $('audioFile').value = '';
+    $('attachBadge').classList.add('hidden');
+    $('clearAttachBtn').classList.add('hidden');
+  }
+  $('photoFile').addEventListener('change', (e) => setAttachment(e.target.files[0], 'image'));
+  $('videoFile').addEventListener('change', (e) => setAttachment(e.target.files[0], 'video'));
+  $('audioFile').addEventListener('change', (e) => setAttachment(e.target.files[0], 'audio'));
+  $('clearAttachBtn').addEventListener('click', clearAttachment);
+  $('toggleParamsBtn').addEventListener('click', () => $('studioParams').classList.toggle('hidden'));
+  $('clearChatBtn').addEventListener('click', () => { state.messages = []; renderStudio(); });
+
+  $('inferForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const prompt = $('promptInput').value.trim();
+    if (!prompt && !state.attachedFile) return;
+    const file = state.attachedFile;
+    const mType = state.attachedType;
+    const localPreview = file ? URL.createObjectURL(file) : null;
+
+    state.messages.push({
+      isUser: true,
+      text: prompt || ('[Attached ' + (mType || 'media').toUpperCase() + ']'),
+      mediaUrl: localPreview,
+      mediaType: mType
+    });
+    renderStudio();
+    $('promptInput').value = '';
+    clearAttachment();
+    $('sendBtn').disabled = true;
+    $('sendBtn').textContent = 'Running...';
+
+    try {
+      let mediaId = null;
+      if (file) {
+        const fd = new FormData();
+        fd.append('file', file, file.name);
+        const up = await api('/api/media/upload', { method: 'POST', body: fd });
+        mediaId = up.media_id;
+      }
+      const sz = Number($('sizeInput').value || 512);
+      const res = await api('/api/infer', {
+        method: 'POST',
+        json: {
+          prompt,
+          system_prompt: $('sysPromptInput').value.trim() || null,
+          media_id: mediaId,
+          media_type: mType,
+          temperature: Number($('tempInput').value || 0.7),
+          steps: Number($('stepsInput').value || 20),
+          width: sz,
+          height: sz,
+          duration_sec: Number($('durInput').value || 4)
+        }
+      });
+      const outUrl = res.media_url ? (res.media_url + (res.media_url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(state.token)) : null;
+      state.messages.push({
+        isUser: false,
+        text: res.text || '',
+        mediaUrl: outUrl,
+        mediaType: res.media_type,
+        elapsedSec: res.elapsed_sec
+      });
+    } catch (err) {
+      state.messages.push({ isUser: false, text: 'Error: ' + err.message });
+    } finally {
+      renderStudio();
+      $('sendBtn').textContent = 'Run GPU';
+      $('sendBtn').disabled = !(state.status && state.status.model_status === 'ready');
+    }
+  });
+
+  // API Keys
+  $('copyV1Btn').addEventListener('click', () => copyText(state.v1Base, 'Base URL copied!'));
+  $('refreshKeysBtn').addEventListener('click', loadKeys);
+  $('createKeyForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const res = await api('/api/keys', { method: 'POST', json: { name: $('newKeyName').value.trim() || 'MoMu Key' } });
+      $('newKeyName').value = '';
+      state.lastRawKey = res.key_info.key;
+      $('newKeyRaw').textContent = state.lastRawKey;
+      $('newKeyResult').classList.remove('hidden');
+      toast('API Key generated!');
+      loadKeys();
+    } catch (err) { toast('Key error: ' + err.message); }
+  });
+  $('copyNewKeyBtn').addEventListener('click', () => copyText(state.lastRawKey, 'API key copied!'));
+  $('copyCurlBtn').addEventListener('click', () => {
+    const model = (state.status && state.status.model_id) || 'your-loaded-model';
+    const cmd = 'curl ' + state.v1Base + '/chat/completions -H "Authorization: Bearer ' + state.lastRawKey + '" -H "Content-Type: application/json" -d \'{"model":"' + model + '","messages":[{"role":"user","content":"Hello!"}]}\'';
+    copyText(cmd, 'curl snippet copied!');
+  });
+
+  // Boot
+  showLoggedIn(!!state.token);
+})();
+</script>
+</body>
+</html>
