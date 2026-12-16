@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.momu.app.BuildConfig
 import com.momu.app.data.PairingInfo
 import com.momu.app.data.PrefsStore
 import com.momu.app.data.WorkerStatus
@@ -48,6 +49,7 @@ fun ConnectScreen(
     onUnloadModel: () -> Unit,
     onToggleKeepAlive: (Boolean) -> Unit,
     onOpenInAppColab: () -> Unit,
+    onCheckUpdates: () -> Unit,
     onToggleDirectMode: (enabled: Boolean, directUrl: String) -> Unit,
     onGoToModels: () -> Unit,
     onToast: (String) -> Unit
@@ -78,7 +80,7 @@ fun ConnectScreen(
         ) {
             Column {
                 Text(
-                    "MoMu",
+                    "MoMu v${BuildConfig.VERSION_NAME}",
                     fontSize = 26.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = TextPrimary
@@ -90,8 +92,13 @@ fun ConnectScreen(
                 )
             }
             if (isLoggedIn) {
-                IconButton(onClick = onRefreshStatus) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = AccentCyan)
+                Row {
+                    IconButton(onClick = onCheckUpdates) {
+                        Icon(Icons.Default.SystemUpdate, contentDescription = "Check Update", tint = FitGreen)
+                    }
+                    IconButton(onClick = onRefreshStatus) {
+                        Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = AccentCyan)
+                    }
                 }
             }
         }

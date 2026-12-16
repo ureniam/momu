@@ -292,11 +292,49 @@ h1{{margin:0 0 6px;font-size:24px;color:#38bdf8}}
 </body></html>"""
 
 
+DIST_DIR = Path(os.environ.get("MOMU_DIST_DIR", "/root/momu-broker/dist"))
+
+
+def _read_latest_release() -> Dict[str, Any]:
+    meta_file = DIST_DIR / "latest.json"
+    if meta_file.exists():
+        try:
+            data = json.loads(meta_file.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data
+        except Exception:
+            pass
+    return {
+        "version_code": 3,
+        "version_name": "1.1.1",
+        "changelog": "In-app persistent Colab tab, Keep-Alive WakeLock service, and Built-in Auto-Update!",
+        "apk_url": f"{PUBLIC_BASE_URL}/apk",
+        "filename": "MoMu-v1.1.1.apk",
+    }
+
+
+@app.get("/api/app/version")
+async def get_app_version():
+    meta = _read_latest_release()
+    return {
+        "ok": True,
+        "version_code": int(meta.get("version_code", 3)),
+        "version_name": str(meta.get("version_name", "1.1.1")),
+        "changelog": str(meta.get("changelog", "")),
+        "apk_url": str(meta.get("apk_url") or f"{PUBLIC_BASE_URL}/apk"),
+        "filename": str(meta.get("filename", "MoMu-v1.1.1.apk")),
+    }
+
+
 @app.api_route("/apk", methods=["GET", "HEAD"])
 async def download_apk():
+    meta = _read_latest_release()
+    fname = meta.get("filename", "MoMu-v1.1.1.apk")
     candidates = [
-        Path(os.environ.get("MOMU_APK_PATH", "/root/momu-broker/dist/MoMu-v1.1.0.apk")),
-        Path("/root/momu-broker/dist/MoMu-v1.0.0.apk"),
+        DIST_DIR / fname,
+        DIST_DIR / "MoMu-v1.1.1.apk",
+        DIST_DIR / "MoMu-v1.1.0.apk",
+        DIST_DIR / "MoMu-v1.0.0.apk",
     ]
     apk_path = next((p for p in candidates if p.exists()), None)
     if not apk_path:

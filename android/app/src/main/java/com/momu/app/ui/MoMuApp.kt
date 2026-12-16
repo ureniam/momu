@@ -6,19 +6,30 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.momu.app.BuildConfig
 import com.momu.app.data.*
 import com.momu.app.service.ColabKeepAliveService
 import com.momu.app.service.ModelMonitorService
+import java.io.File
 import com.momu.app.ui.theme.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -67,11 +78,37 @@ fun MoMuApp(
     var apiKeys by remember { mutableStateOf<List<ApiKeyItem>>(emptyList()) }
     var newlyCreatedKey by remember { mutableStateOf<ApiKeyItem?>(null) }
 
+    var pendingUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
+    var updatingApk by remember { mutableStateOf(false) }
+    var updateProgress by remember { mutableIntStateOf(0) }
+    var downloadedApkFile by remember { mutableStateOf<File?>(null) }
+
     fun toast(msg: String) {
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(msg)
         }
+    }
+
+    fun checkUpdates(manual: Boolean) {
+        scope.launch {
+            runCatching { AppUpdater.checkForUpdate(prefs.brokerUrl) }
+                .onSuccess { info ->
+                    if (info != null) {
+                        pendingUpdate = info
+                    } else if (manual) {
+                        toast("You are on the latest version (v${BuildConfig.VERSION_NAME})!")
+                    }
+                }
+                .onFailure { err ->
+                    if (manual) toast("Update check failed: ${err.message}")
+                }
+        }
+    }
+
+    // Automatic silent update check whenever MoMu opens
+    LaunchedEffect(Unit) {
+        checkUpdates(manual = false)
     }
 
     fun refreshModels() {
@@ -156,6 +193,89 @@ fun MoMuApp(
     // Reload models when filters change
     LaunchedEffect(selectedCategory, uncensoredOnly, use4bit) {
         if (isLoggedIn) refreshModels()
+    }
+
+    if (pendingUpdate != null) {
+        val upd = pendingUpdate!!
+        AlertDialog(
+            onDismissRequest = { if (!updatingApk) pendingUpdate = null },
+            containerColor = CardSlate,
+            title = {
+                Text(
+                    "MoMu Update Available (v${upd.versionName})",
+                    fontWeight = FontWeight.ExtraBold,
+                    color = FitGreen
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Current: v${BuildConfig.VERSION_NAME} -> New: v${upd.versionName}",
+                        fontSize = 12.sp,
+                        color = AccentCyan,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (upd.changelog.isNotBlank()) {
+                        Text(upd.changelog, fontSize = 13.sp, color = TextPrimary)
+                    }
+                    if (updatingApk) {
+                        LinearProgressIndicator(
+                            progress = { (updateProgress / 100f).coerceIn(0f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(4.dp)),
+                            color = FitGreen,
+                            trackColor = BgObsidian
+                        )
+                        Text("Downloading APK... $updateProgress%", fontSize = 12.sp, color = TextSecondary)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !updatingApk,
+                    onClick = {
+                        val existing = downloadedApkFile
+                        if (existing != null && existing.exists()) {
+                            val started = AppUpdater.launchInstall(ctx, existing)
+                            if (!started) toast("Allow 'Install unknown apps' for MoMu, then tap Install again.")
+                            else pendingUpdate = null
+                        } else {
+                            scope.launch {
+                                updatingApk = true
+                                updateProgress = 0
+                                runCatching {
+                                    AppUpdater.downloadApk(ctx, upd.apkUrl) { pct -> updateProgress = pct }
+                                }.onSuccess { file ->
+                                    downloadedApkFile = file
+                                    updatingApk = false
+                                    val started = AppUpdater.launchInstall(ctx, file)
+                                    if (!started) {
+                                        toast("Allow 'Install unknown apps' for MoMu, then tap Install Now!")
+                                    } else {
+                                        pendingUpdate = null
+                                    }
+                                }.onFailure { err ->
+                                    updatingApk = false
+                                    toast("Update download failed: ${err.message}")
+                                }
+                            }
+                        }
+                    }
+                ) {
+                    Text(
+                        if (downloadedApkFile?.exists() == true) "Install Now" else "Update Now",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                if (!updatingApk) {
+                    TextButton(onClick = { pendingUpdate = null }) { Text("Later") }
+                }
+            }
+        )
     }
 
     Scaffold(
@@ -319,6 +439,7 @@ fun MoMuApp(
                     },
                     onToggleKeepAlive = toggleKeepAlive,
                     onOpenInAppColab = { activeTab = "colab" },
+                    onCheckUpdates = { checkUpdates(manual = true) },
                     onToggleDirectMode = { enabled, directUrl ->
                         prefs.directMode = enabled
                         prefs.directUrl = directUrl
