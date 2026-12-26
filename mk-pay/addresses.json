@@ -1,0 +1,297 @@
+{
+  "_comment": "Deposit addresses per coin -> Binance network code -> {address, memo?}. Verified from mk Binance 2026-12-26. NEVER put an address under a network it was not issued for.",
+  "USDT": {
+    "BSC": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    },
+    "TRX": {
+      "address": "TGeT8ioaKrsC5cYMfi1b15Gg9DFgcV4dBQ"
+    },
+    "MATIC": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    },
+    "ETH": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    },
+    "PLASMA": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    },
+    "ARBITRUM": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    },
+    "AVAXC": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    },
+    "CELO": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    },
+    "OPBNB": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    },
+    "KAIA": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    },
+    "OPTIMISM": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    },
+    "KAVAEVM": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    },
+    "SCROLL": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    },
+    "SOL": {
+      "address": "A8bcfgboPjm5RqKSoFRBio1GCnnxo1ExRKRxYZZnw1Vd"
+    },
+    "APT": {
+      "address": "0x42742bcf100f6b68979790183be3c02442c6b17258cb3c9a5e44e385bf193000"
+    },
+    "TON": {
+      "address": "UQAeFIGLjsLGX4R28XlmbkqVoutacVwcOwh2awyjoJAQn_u6"
+    },
+    "NEAR": {
+      "address": "175c573211637b32ff6c77be7c30b6ef6dd7baa1faea009fb97c510fd9dcc805"
+    },
+    "STATEMINT": {
+      "address": "12dmccQTaForWK2QoAa62mf2jCFAdxdwFN9jdgsP9LTiTehS"
+    },
+    "XTZ": {
+      "address": "tz28ZkhuqNGAohKuc7fi1BLsrsK99wdfN7V8"
+    }
+  },
+  "BTC": {
+    "BTC": {
+      "address": "16RVaR1rstn69yRE24hYhvtqUB6emsTkY5"
+    }
+  },
+  "ETH": {
+    "ETH": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "BNB": {
+    "BSC": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "SOL": {
+    "SOL": {
+      "address": "A8bcfgboPjm5RqKSoFRBio1GCnnxo1ExRKRxYZZnw1Vd"
+    }
+  },
+  "XRP": {
+    "XRP": {
+      "address": "rNxp4h8apvRis6mJf9Sh8C6iRxfrDWN7AV",
+      "memo": "505192976"
+    }
+  },
+  "DOGE": {
+    "DOGE": {
+      "address": "DKGvgUx9XHfWe5F87boJL58HxPxzXnKu2y"
+    }
+  },
+  "ADA": {
+    "ADA": {
+      "address": "addr1vynmkjg9dpwxcg48m9xshgeknwn7segtnucy59g6me2w9rst3a6d5"
+    }
+  },
+  "TRX": {
+    "TRX": {
+      "address": "TGeT8ioaKrsC5cYMfi1b15Gg9DFgcV4dBQ"
+    }
+  },
+  "USDC": {
+    "ETH": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "LINK": {
+    "ETH": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "POL": {
+    "MATIC": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "UNI": {
+    "ETH": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "ARB": {
+    "ARBITRUM": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "OP": {
+    "OPTIMISM": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "PEPE": {
+    "ETH": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "SHIB": {
+    "ETH": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "AVAX": {
+    "AVAXC": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "FIL": {
+    "ETH": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "ETC": {
+    "ETC": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "DOT": {
+    "DOT": {
+      "address": "12dmccQTaForWK2QoAa62mf2jCFAdxdwFN9jdgsP9LTiTehS"
+    }
+  },
+  "LTC": {
+    "LTC": {
+      "address": "LUynrzcDdtU8kN417yqDcty5kwgVJkUKi3"
+    }
+  },
+  "BCH": {
+    "BCH": {
+      "address": "16RVaR1rstn69yRE24hYhvtqUB6emsTkY5"
+    }
+  },
+  "NEAR": {
+    "NEAR": {
+      "address": "175c573211637b32ff6c77be7c30b6ef6dd7baa1faea009fb97c510fd9dcc805"
+    }
+  },
+  "APT": {
+    "APT": {
+      "address": "0x42742bcf100f6b68979790183be3c02442c6b17258cb3c9a5e44e385bf193000"
+    }
+  },
+  "INJ": {
+    "INJ": {
+      "address": "inj1u2rajhqtptzvu23leheta9yg99k3hazf4waf43",
+      "memo": "101468393"
+    }
+  },
+  "SUI": {
+    "SUI": {
+      "address": "0x24575f4805e35d941ff5c0418ede7afb01fa7bd4df40b23683250913815a8643"
+    }
+  },
+  "ATOM": {
+    "ATOM": {
+      "address": "cosmos1j8pp7zvcu9z8vd882m284j29fn2dszh05cqvf9",
+      "memo": "105346870"
+    }
+  },
+  "XLM": {
+    "XLM": {
+      "address": "GABFQIK63R2NETJM7T673EAMZN4RJLLGP3OFUEJU5SZVTGWUKULZJNL6",
+      "memo": "402595116"
+    }
+  },
+  "HBAR": {
+    "HBAR": {
+      "address": "0.0.1873771",
+      "memo": "106903048"
+    }
+  },
+  "VET": {
+    "VET": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "IMX": {
+    "ETH": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "SEI": {
+    "SEIEVM": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "FTM": {
+    "BSC": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "GRT": {
+    "ETH": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "SAND": {
+    "ETH": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "MANA": {
+    "ETH": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "AXS": {
+    "RON": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "THETA": {
+    "THETA": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "EOS": {
+    "BSC": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "AAVE": {
+    "ETH": {
+      "address": "0x06afcda56afbdbae2f30ad2ee90d07676040a596"
+    }
+  },
+  "ICP": {
+    "ICP": {
+      "address": "2afa4dea54c131140e263331ff278561852286b483398ee78e2a6ddfa4ba45a8"
+    }
+  },
+  "TAO": {
+    "TAO": {
+      "address": "5D34TfSQ3WBxqG1QK6s4ssUTwTsMoxY5zfomj8U8wi2m7H2R"
+    }
+  },
+  "RENDER": {
+    "SOL": {
+      "address": "A8bcfgboPjm5RqKSoFRBio1GCnnxo1ExRKRxYZZnw1Vd"
+    }
+  },
+  "BONK": {
+    "SOL": {
+      "address": "A8bcfgboPjm5RqKSoFRBio1GCnnxo1ExRKRxYZZnw1Vd"
+    }
+  },
+  "ALGO": {
+    "ALGO": {
+      "address": "OBWII7WJJC7WDQ37SMK7COS7F2PKHMG7HZAJHAM77Y7WDDPHGX3NCTUOUA"
+    }
+  },
+  "XTZ": {
+    "XTZ": {
+      "address": "tz28ZkhuqNGAohKuc7fi1BLsrsK99wdfN7V8"
+    }
+  }
+}

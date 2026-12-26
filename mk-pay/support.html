@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Support MoMu — Crypto Payment</title>
+<meta name="description" content="Support MoMu with crypto. Choose a coin, choose a chain, scan the QR.">
+<link rel="icon" href="/favicon.png">
+<style>
+:root{--bg:#050b12;--panel:#0a1622;--panel2:#0d1d2e;--line:#12314a;--cyan:#22d3ee;--cyan2:#67e8f9;--txt:#e6f4fb;--mut:#8fb3c7;--warn:#fbbf24;--ok:#34d399}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#0b2a42,var(--bg));color:var(--txt);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+.wrap{max-width:960px;margin:0 auto;padding:28px 16px 64px}
+header{text-align:center;margin-bottom:22px}
+header img{width:84px;height:84px;border-radius:22px;box-shadow:0 0 34px #22d3ee55}
+h1{margin:12px 0 4px;font-size:30px;letter-spacing:.3px}h1 span{color:var(--cyan)}
+.sub{color:var(--mut);margin:0}
+.steps{display:flex;gap:8px;justify-content:center;margin:20px 0;flex-wrap:wrap}
+.step{padding:6px 14px;border:1px solid var(--line);border-radius:999px;color:var(--mut);font-size:14px}
+.step.on{color:#04222e;background:var(--cyan);border-color:var(--cyan);font-weight:700}
+#search{width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-size:16px;outline:none}
+#search:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #22d3ee33}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
+.coin{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);cursor:pointer;text-align:left;color:var(--txt);width:100%}
+.coin:hover{border-color:var(--cyan);background:var(--panel2)}
+.coin img{width:32px;height:32px;border-radius:50%;background:#fff2}
+.coin b{display:block}.coin small{color:var(--mut);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:96px}
+.badge{margin-left:auto;font-size:11px;color:var(--ok);border:1px solid #34d39955;padding:2px 7px;border-radius:999px;white-space:nowrap}
+h2{margin:26px 0 6px;font-size:21px}.hint{color:var(--mut);margin:0 0 12px;font-size:14px}
+.chains{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.chain{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);cursor:pointer;text-align:left;color:var(--txt);width:100%}
+.chain:hover{border-color:var(--cyan)}
+.chain.sel{border-color:var(--cyan);box-shadow:0 0 0 2px #22d3ee55;background:var(--panel2)}
+.chain:disabled{opacity:.45;cursor:not-allowed}
+.chain b{display:block;font-size:16px}
+.chain .fee{color:var(--cyan2);font-weight:700}
+.chain small{color:var(--mut);display:block;margin-top:3px}
+.tag{font-size:11px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--mut);margin-left:6px;vertical-align:2px}
+.tag.live{color:var(--ok);border-color:#34d39955}.tag.soon{color:var(--warn);border-color:#fbbf2455}
+#pay{margin-top:22px;border:1px solid var(--cyan);border-radius:18px;background:var(--panel);padding:22px;text-align:center;display:none}
+#qr{background:#fff;border-radius:14px;padding:12px;display:inline-block;line-height:0}
+#qr img,#qr canvas{width:220px;height:220px}
+.addr{word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;margin:16px auto 10px;max-width:640px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+button.act{background:var(--cyan);color:#04222e;border:0;border-radius:12px;padding:12px 22px;font-weight:800;font-size:15px;cursor:pointer}
+button.act:active{transform:scale(.98)}
+.warn{color:var(--warn);font-size:14px;max-width:640px;margin:14px auto 0}
+.meta{color:var(--mut);font-size:13px;margin-top:18px;text-align:center}
+.back{background:none;border:0;color:var(--cyan2);cursor:pointer;font-size:15px;padding:0}
+.hidden{display:none!important}
+.binance{margin:0 auto 22px;max-width:640px;border:1px solid #f0b90b88;border-radius:18px;background:linear-gradient(160deg,#1a1605,var(--panel));padding:20px;text-align:center}
+.binance h2{margin:0 0 4px}.binance h2 span{color:#f0b90b}
+.binance .nick{color:var(--mut);margin:0 0 14px}
+#binQr{background:#fff;border-radius:14px;padding:12px;display:inline-block;line-height:0}
+#binQr img,#binQr canvas{width:180px;height:180px}
+.binance .bid{font-size:26px;font-weight:800;letter-spacing:1px;margin:14px 0 10px;font-family:ui-monospace,Menlo,Consolas,monospace}
+button.act.gold{background:#f0b90b;color:#1a1605}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="/logo.png" alt="MoMu logo" onerror="this.style.display='none'">
+    <h1>Support <span>MoMu</span></h1>
+    <p class="sub">☕ Buy me a coffee — with crypto. Pick a coin, pick a chain, scan &amp; send.</p>
+  </header>
+
+  <section class="binance">
+    <h2>Donate with <span>Binance</span></h2>
+    <p class="nick">Binance Pay · MOIN0110 — zero fee, instant</p>
+    <div id="binQr"></div>
+    <div class="bid">991271244</div>
+    <button class="act gold" id="copyBinance">Copy Binance ID</button>
+  </section>
+
+  <div class="steps">
+    <span class="step on" id="s1">1 · Coin</span>
+    <span class="step" id="s2">2 · Chain</span>
+    <span class="step" id="s3">3 · Pay</span>
+  </div>
+
+  <section id="coinSec">
+    <input id="search" type="search" placeholder="Search coin… e.g. USDT, BTC, Solana" autocomplete="off">
+    <div class="grid" id="coins"></div>
+  </section>
+
+  <section id="chainSec" class="hidden">
+    <button class="back" id="backCoins">← All coins</button>
+    <h2 id="chainTitle"></h2>
+    <p class="hint">Chain fee = Binance network withdrawal fee (estimate of what sending costs).
+       Deposit to Binance itself is free; your exchange/wallet may charge its own fee.</p>
+    <div class="chains" id="chains"></div>
+  </section>
+
+  <section id="pay">
+    <h2 id="payTitle" style="margin-top:0"></h2>
+    <div id="qr"></div>
+    <div class="addr" id="addr"></div>
+    <div class="addr hidden" id="memoBox"></div>
+    <button class="act" id="copyBtn">Copy address</button>
+    <p class="warn" id="payWarn"></p>
+  </section>
+
+  <p class="meta" id="meta"></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script>
+let NET=null, ADDR={}, selCoin=null, selNet=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasAddr=(coin,net)=>!!(ADDR[coin]&&ADDR[coin][net]&&ADDR[coin][net].address);
+
+async function load(){
+  [NET,ADDR]=await Promise.all([
+    fetch('networks.json').then(r=>r.json()),
+    fetch('addresses.json').then(r=>r.json()).catch(()=>({}))
+  ]);
+  $('meta').textContent='Network & fee data: Binance public API · synced '+
+    new Date(NET.generatedAt).toLocaleString();
+  renderCoins('');
+}
+function renderCoins(q){
+  q=q.trim().toLowerCase();
+  $('coins').innerHTML=NET.coins
+    .filter(c=>!q||c.coin.toLowerCase().includes(q)||c.name.toLowerCase().includes(q))
+    .map(c=>{
+      const live=c.networks.some(n=>n.depositEnable&&hasAddr(c.coin,n.network));
+      return `<button class="coin" data-coin="${esc(c.coin)}">
+        <img src="${esc(c.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <span><b>${esc(c.coin)}</b><small>${esc(c.name)}</small></span>
+        ${live?'<span class="badge">LIVE</span>':''}</button>`;
+    }).join('')||'<p class="hint">No coin matches.</p>';
+  document.querySelectorAll('.coin').forEach(b=>b.onclick=()=>pickCoin(b.dataset.coin));
+}
+function setStep(n){[1,2,3].forEach(i=>$('s'+i).classList.toggle('on',i===n));}
+function pickCoin(sym){
+  selCoin=NET.coins.find(c=>c.coin===sym); selNet=null;
+  $('coinSec').classList.add('hidden'); $('chainSec').classList.remove('hidden');
+  $('pay').style.display='none'; setStep(2);
+  $('chainTitle').textContent=`${selCoin.coin} — choose chain`;
+  const nets=selCoin.networks.filter(n=>n.depositEnable);
+  $('chains').innerHTML=nets.length?nets.map(n=>{
+    const live=hasAddr(sym,n.network);
+    return `<button class="chain" data-net="${esc(n.network)}">
+      <b>${esc(n.name)}<span class="tag ${live?'live':'soon'}">${live?'LIVE':'coming soon'}</span>
+      ${n.isDefault?'<span class="tag">default</span>':''}</b>
+      <span class="fee">Fee ≈ ${esc(n.withdrawFee)} ${esc(sym)}</span>
+      <small>Min deposit: ${esc(n.minDeposit)} ${esc(sym)} · ~${esc(n.minConfirm)} confirmations
+      ${n.memoLabel?' · '+esc(n.memoLabel)+' required':''}${n.busy?' · ⚠ network busy':''}</small>
+    </button>`;}).join('')
+    :'<p class="hint">Deposits temporarily disabled for this coin on Binance.</p>';
+  document.querySelectorAll('.chain').forEach(b=>b.onclick=()=>pickChain(b.dataset.net,b));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function pickChain(net,btn){
+  document.querySelectorAll('.chain').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  selNet=selCoin.networks.find(n=>n.network===net);
+  const entry=ADDR[selCoin.coin]&&ADDR[selCoin.coin][net];
+  const pay=$('pay'); pay.style.display='block'; setStep(3);
+  $('payTitle').textContent=`${selCoin.coin} · ${selNet.name}`;
+  if(!entry||!entry.address){
+    $('qr').innerHTML=''; $('addr').textContent='Address for this coin/chain is being set up — please pick a LIVE chain.';
+    $('memoBox').classList.add('hidden'); $('copyBtn').style.display='none';
+    $('payWarn').textContent='';
+    return;
+  }
+  $('copyBtn').style.display='';
+  $('addr').textContent=entry.address;
+  if(entry.memo){$('memoBox').textContent=(selNet.memoLabel||'Memo')+': '+entry.memo;
+    $('memoBox').classList.remove('hidden');}
+  else $('memoBox').classList.add('hidden');
+  $('payWarn').textContent=`⚠ Send only ${selCoin.coin} on the ${selNet.name} network to this address. `+
+    `Wrong network = funds lost. Minimum deposit ${selNet.minDeposit} ${selCoin.coin}. Test with a small amount first.`;
+  const qr=$('qr'); qr.innerHTML='';
+  if(window.QRCode&&QRCode.toCanvas){
+    const cv=document.createElement('canvas'); qr.appendChild(cv);
+    QRCode.toCanvas(cv,entry.address,{width:440,margin:1},()=>{});
+  }else{ // fallback if CDN blocked
+    qr.innerHTML=`<img alt="QR" src="https://api.qrserver.com/v1/create-qr-code/?size=440x440&data=${encodeURIComponent(entry.address)}">`;
+  }
+  pay.scrollIntoView({behavior:'smooth',block:'center'});
+}
+$('copyBtn').onclick=async()=>{
+  const t=$('addr').textContent;
+  try{await navigator.clipboard.writeText(t);}catch(e){
+    const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);
+    ta.select();document.execCommand('copy');ta.remove();}
+  $('copyBtn').textContent='Copied ✓';
+  setTimeout(()=>$('copyBtn').textContent='Copy address',1600);
+};
+$('search').oninput=e=>renderCoins(e.target.value);
+$('backCoins').onclick=()=>{$('chainSec').classList.add('hidden');
+  $('coinSec').classList.remove('hidden');$('pay').style.display='none';setStep(1);};
+(function(){const q=$('binQr');
+  if(window.QRCode&&QRCode.toCanvas){const cv=document.createElement('canvas');q.appendChild(cv);
+    QRCode.toCanvas(cv,'991271244',{width:360,margin:1},()=>{});}
+  else q.innerHTML='<img alt="Binance ID QR" src="https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=991271244">';
+})();
+$('copyBinance').onclick=async()=>{
+  try{await navigator.clipboard.writeText('991271244');}catch(e){
+    const ta=document.createElement('textarea');ta.value='991271244';document.body.appendChild(ta);
+    ta.select();document.execCommand('copy');ta.remove();}
+  $('copyBinance').textContent='Copied ✓';
+  setTimeout(()=>$('copyBinance').textContent='Copy Binance ID',1600);
+};
+load().catch(()=>{$('coins').innerHTML='<p class="hint">Could not load network data.</p>';});
+</script>
+</body>
+</html>

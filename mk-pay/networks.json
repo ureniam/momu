@@ -1,0 +1,2204 @@
+{
+ "generatedAt": "2026-12-26T10:13:53.604879+00:00",
+ "source": "https://www.binance.com/bapi/capital/v1/public/capital/getNetworkCoinAll",
+ "coins": [
+  {
+   "coin": "BTC",
+   "name": "Bitcoin",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/87496d50-2408-43e1-ad4c-78b47b448a6a.png",
+   "networks": [
+    {
+     "network": "BTC",
+     "name": "Bitcoin",
+     "depositEnable": true,
+     "withdrawFee": "0.00002",
+     "withdrawMin": "0.0001",
+     "minDeposit": "0.000005",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.00000029",
+     "withdrawMin": "0.00000058",
+     "minDeposit": "0.00000002",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "LIGHTNING",
+     "name": "Lightning Network",
+     "depositEnable": true,
+     "withdrawFee": "0.000001",
+     "withdrawMin": "0.00002",
+     "minDeposit": "0.00001999",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "0.0000064",
+     "withdrawMin": "0.000013",
+     "minDeposit": "0.00000002",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    },
+    {
+     "network": "SEGWITBTC",
+     "name": "BTC (SegWit)",
+     "depositEnable": true,
+     "withdrawFee": "0.001",
+     "withdrawMin": "0.002",
+     "minDeposit": "0.000006",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "ETH",
+   "name": "Ethereum",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/3a8c9fe6-2a76-4ace-aa07-415d994de6f0.png",
+   "networks": [
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "0.00015",
+     "withdrawMin": "0.001",
+     "minDeposit": "0.0000003",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.0000088",
+     "withdrawMin": "0.000018",
+     "minDeposit": "0.0000003",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "SCROLL",
+     "name": "Scroll",
+     "depositEnable": true,
+     "withdrawFee": "0.00001",
+     "withdrawMin": "0.001",
+     "minDeposit": "0.00000001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "STARKNET",
+     "name": "Starknet",
+     "depositEnable": true,
+     "withdrawFee": "0.00001",
+     "withdrawMin": "0.002",
+     "minDeposit": "0.0000003",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "ZKSYNCERA",
+     "name": "zkSync Era",
+     "depositEnable": true,
+     "withdrawFee": "0.00001",
+     "withdrawMin": "0.001",
+     "minDeposit": "0.0000003",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "OPTIMISM",
+     "name": "Optimism",
+     "depositEnable": true,
+     "withdrawFee": "0.000015",
+     "withdrawMin": "0.00003",
+     "minDeposit": "0.0000003",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 25
+    },
+    {
+     "network": "ARBITRUM",
+     "name": "Arbitrum One",
+     "depositEnable": true,
+     "withdrawFee": "0.00005",
+     "withdrawMin": "0.0003",
+     "minDeposit": "0.0000003",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 30
+    },
+    {
+     "network": "BASE",
+     "name": "Base",
+     "depositEnable": true,
+     "withdrawFee": "0.00005",
+     "withdrawMin": "0.002",
+     "minDeposit": "0.0000003",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "MANTA",
+     "name": "Manta Network",
+     "depositEnable": false,
+     "withdrawFee": "0.00001",
+     "withdrawMin": "0.0006",
+     "minDeposit": "0.0000003",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "USDT",
+   "name": "TetherUS",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240508/6180cdb6-8480-4a3c-a8a9-8a193a89fc5e.png",
+   "networks": [
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.01",
+     "withdrawMin": "5",
+     "minDeposit": "0.01",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "PLASMA",
+     "name": "Plasma",
+     "depositEnable": true,
+     "withdrawFee": "0.012",
+     "withdrawMin": "5",
+     "minDeposit": "0.000001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "OPBNB",
+     "name": "opBNB",
+     "depositEnable": true,
+     "withdrawFee": "0.015",
+     "withdrawMin": "5",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "KAIA",
+     "name": "Kaia",
+     "depositEnable": true,
+     "withdrawFee": "0.02",
+     "withdrawMin": "5",
+     "minDeposit": "0.000001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "MATIC",
+     "name": "Polygon POS",
+     "depositEnable": true,
+     "withdrawFee": "0.03",
+     "withdrawMin": "2",
+     "minDeposit": "0.02",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 200
+    },
+    {
+     "network": "AVAXC",
+     "name": "AVAX C-Chain",
+     "depositEnable": true,
+     "withdrawFee": "0.04",
+     "withdrawMin": "3",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 12
+    },
+    {
+     "network": "OPTIMISM",
+     "name": "Optimism",
+     "depositEnable": true,
+     "withdrawFee": "0.04",
+     "withdrawMin": "3",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 25
+    },
+    {
+     "network": "CELO",
+     "name": "CELO",
+     "depositEnable": true,
+     "withdrawFee": "0.05",
+     "withdrawMin": "5",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "APT",
+     "name": "Aptos",
+     "depositEnable": true,
+     "withdrawFee": "0.1",
+     "withdrawMin": "3",
+     "minDeposit": "0.00001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "STATEMINT",
+     "name": "Asset Hub Polkadot",
+     "depositEnable": true,
+     "withdrawFee": "0.1",
+     "withdrawMin": "5",
+     "minDeposit": "0.02",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 3
+    },
+    {
+     "network": "SCROLL",
+     "name": "Scroll",
+     "depositEnable": true,
+     "withdrawFee": "0.1",
+     "withdrawMin": "5",
+     "minDeposit": "0.000001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "XTZ",
+     "name": "Tezos",
+     "depositEnable": true,
+     "withdrawFee": "0.1",
+     "withdrawMin": "5",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 4
+    },
+    {
+     "network": "NEAR",
+     "name": "NEAR Protocol",
+     "depositEnable": true,
+     "withdrawFee": "0.2",
+     "withdrawMin": "3",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "ARBITRUM",
+     "name": "Arbitrum One",
+     "depositEnable": true,
+     "withdrawFee": "0.2",
+     "withdrawMin": "3",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 30
+    },
+    {
+     "network": "KAVAEVM",
+     "name": "KAVAEVM",
+     "depositEnable": true,
+     "withdrawFee": "0.2",
+     "withdrawMin": "5",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "TON",
+     "name": "The Open Network (TON)",
+     "depositEnable": true,
+     "withdrawFee": "0.3",
+     "withdrawMin": "3",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "MEMO",
+     "minConfirm": 1
+    },
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "0.4",
+     "withdrawMin": "5",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    },
+    {
+     "network": "SOL",
+     "name": "Solana",
+     "depositEnable": true,
+     "withdrawFee": "0.7",
+     "withdrawMin": "3",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "TRX",
+     "name": "Tron (TRC20)",
+     "depositEnable": true,
+     "withdrawFee": "2",
+     "withdrawMin": "5",
+     "minDeposit": "0.01",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "BNB",
+   "name": "BNB",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220218/94863af2-c980-42cf-a139-7b9f462a36c2.png",
+   "networks": [
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.00001",
+     "withdrawMin": "0.0001",
+     "minDeposit": "0.0002",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "OPBNB",
+     "name": "opBNB",
+     "depositEnable": true,
+     "withdrawFee": "0.00001",
+     "withdrawMin": "0.005",
+     "minDeposit": "0.000002",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "0.0014",
+     "withdrawMin": "0.012",
+     "minDeposit": "0.000002",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    }
+   ]
+  },
+  {
+   "coin": "USDC",
+   "name": "USDC",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/4cf7d633-92fb-4d37-80ed-458c7d1ea410.png",
+   "networks": [
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0",
+     "withdrawMin": "5",
+     "minDeposit": "0.01",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "SONIC",
+     "name": "Sonic Network",
+     "depositEnable": true,
+     "withdrawFee": "0.01",
+     "withdrawMin": "5",
+     "minDeposit": "0.000001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "STARKNET",
+     "name": "Starknet",
+     "depositEnable": true,
+     "withdrawFee": "0.01",
+     "withdrawMin": "5",
+     "minDeposit": "0.00000001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "ARC",
+     "name": "ARC",
+     "depositEnable": true,
+     "withdrawFee": "0.02",
+     "withdrawMin": "0.1",
+     "minDeposit": "0.000001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "APT",
+     "name": "Aptos",
+     "depositEnable": true,
+     "withdrawFee": "0.04",
+     "withdrawMin": "0.2",
+     "minDeposit": "0.00001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "CELO",
+     "name": "CELO",
+     "depositEnable": true,
+     "withdrawFee": "0.05",
+     "withdrawMin": "5",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "OPTIMISM",
+     "name": "Optimism",
+     "depositEnable": true,
+     "withdrawFee": "0.05",
+     "withdrawMin": "3",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 25
+    },
+    {
+     "network": "AVAXC",
+     "name": "AVAX C-Chain",
+     "depositEnable": true,
+     "withdrawFee": "0.056",
+     "withdrawMin": "1",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 12
+    },
+    {
+     "network": "STATEMINT",
+     "name": "Asset Hub Polkadot",
+     "depositEnable": true,
+     "withdrawFee": "0.1",
+     "withdrawMin": "5",
+     "minDeposit": "0.02",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 3
+    },
+    {
+     "network": "HBAR",
+     "name": "Hedera Hashgraph",
+     "depositEnable": true,
+     "withdrawFee": "0.1",
+     "withdrawMin": "5",
+     "minDeposit": "0.0001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "MEMO",
+     "minConfirm": 1
+    },
+    {
+     "network": "SEIEVM",
+     "name": "SEIEVM",
+     "depositEnable": true,
+     "withdrawFee": "0.1",
+     "withdrawMin": "5",
+     "minDeposit": "0.00000001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "SUI",
+     "name": "Sui",
+     "depositEnable": true,
+     "withdrawFee": "0.1",
+     "withdrawMin": "3",
+     "minDeposit": "0.0001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "ZKSYNCERA",
+     "name": "zkSync Era",
+     "depositEnable": true,
+     "withdrawFee": "0.11",
+     "withdrawMin": "5",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "MATIC",
+     "name": "Polygon POS",
+     "depositEnable": true,
+     "withdrawFee": "0.12",
+     "withdrawMin": "5",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 200
+    },
+    {
+     "network": "RON",
+     "name": "Ronin",
+     "depositEnable": true,
+     "withdrawFee": "0.17",
+     "withdrawMin": "5",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 12
+    },
+    {
+     "network": "BASE",
+     "name": "Base",
+     "depositEnable": true,
+     "withdrawFee": "0.2",
+     "withdrawMin": "5",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "NEAR",
+     "name": "NEAR Protocol",
+     "depositEnable": true,
+     "withdrawFee": "0.2",
+     "withdrawMin": "5",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "ARBITRUM",
+     "name": "Arbitrum One",
+     "depositEnable": true,
+     "withdrawFee": "0.3",
+     "withdrawMin": "3",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 30
+    },
+    {
+     "network": "SOL",
+     "name": "Solana",
+     "depositEnable": true,
+     "withdrawFee": "0.3",
+     "withdrawMin": "2",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "0.7",
+     "withdrawMin": "3",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    },
+    {
+     "network": "ALGO",
+     "name": "Algorand",
+     "depositEnable": true,
+     "withdrawFee": "1",
+     "withdrawMin": "5",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "MEMO",
+     "minConfirm": 1
+    },
+    {
+     "network": "XLM",
+     "name": "Stellar Network",
+     "depositEnable": true,
+     "withdrawFee": "1",
+     "withdrawMin": "2",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "MEMO",
+     "minConfirm": 1
+    },
+    {
+     "network": "WLD",
+     "name": "World Chain",
+     "depositEnable": true,
+     "withdrawFee": "1",
+     "withdrawMin": "5",
+     "minDeposit": "0.00000001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "TRX",
+     "name": "Tron (TRC20)",
+     "depositEnable": false,
+     "withdrawFee": "1",
+     "withdrawMin": "5",
+     "minDeposit": "0.001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "XRP",
+   "name": "XRP",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/4766a9cc-8545-4c2b-bfa4-cad2be91c135.png",
+   "networks": [
+    {
+     "network": "XRP",
+     "name": "XRP Ledger",
+     "depositEnable": true,
+     "withdrawFee": "0.2",
+     "withdrawMin": "0.6",
+     "minDeposit": "0.001",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "Tag",
+     "minConfirm": 1
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.017",
+     "withdrawMin": "0.034",
+     "minDeposit": "0.002",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "0.39",
+     "withdrawMin": "0.78",
+     "minDeposit": "0.002",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    }
+   ]
+  },
+  {
+   "coin": "SOL",
+   "name": "Solana",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230404/b2f0c70f-4fb2-4472-9fe7-480ad1592421.png",
+   "networks": [
+    {
+     "network": "SOL",
+     "name": "Solana",
+     "depositEnable": true,
+     "withdrawFee": "0.001",
+     "withdrawMin": "0.01",
+     "minDeposit": "0.00099",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.00023",
+     "withdrawMin": "0.00046",
+     "minDeposit": "0.000007",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "ADA",
+   "name": "Cardano",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/3bc4f3c3-c142-4379-9ebd-a72f332776bc.png",
+   "networks": [
+    {
+     "network": "ADA",
+     "name": "Cardano",
+     "depositEnable": true,
+     "withdrawFee": "1.5",
+     "withdrawMin": "5",
+     "minDeposit": "1",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 30
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.11",
+     "withdrawMin": "0.22",
+     "minDeposit": "0.0022",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "DOGE",
+   "name": "Dogecoin",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/22ef2baf-b210-4882-afd9-1317bb7a3603.png",
+   "networks": [
+    {
+     "network": "DOGE",
+     "name": "dogecoin",
+     "depositEnable": true,
+     "withdrawFee": "4",
+     "withdrawMin": "8",
+     "minDeposit": "0.05",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.28",
+     "withdrawMin": "0.56",
+     "minDeposit": "0.008",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "TRX",
+   "name": "TRON",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/dd9332e2-0a23-4228-89b2-50d188a09e2b.png",
+   "networks": [
+    {
+     "network": "TRX",
+     "name": "Tron (TRC20)",
+     "depositEnable": true,
+     "withdrawFee": "2",
+     "withdrawMin": "20",
+     "minDeposit": "0.99",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "1.11",
+     "withdrawMin": "2.22",
+     "minDeposit": "0.008",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": false,
+     "withdrawFee": "0.049",
+     "withdrawMin": "0.098",
+     "minDeposit": "0.008",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "LINK",
+   "name": "ChainLink",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/1eda1f7f-585a-4f16-abd7-a7104221414a.png",
+   "networks": [
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "0.04",
+     "withdrawMin": "0.08",
+     "minDeposit": "0.07",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.0018",
+     "withdrawMin": "0.0036",
+     "minDeposit": "0.00007",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "AVAX",
+   "name": "Avalanche",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20200922/3fc414d2-c33b-4c01-8138-0b0acac5657b.png",
+   "networks": [
+    {
+     "network": "AVAX",
+     "name": "Avalanche",
+     "depositEnable": true,
+     "withdrawFee": "0.008",
+     "withdrawMin": "0.1",
+     "minDeposit": "0.00004",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "MEMO",
+     "minConfirm": 1
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.0024",
+     "withdrawMin": "0.0048",
+     "minDeposit": "0.00004",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "AVAXC",
+     "name": "AVAX C-Chain",
+     "depositEnable": true,
+     "withdrawFee": "0.004",
+     "withdrawMin": "0.008",
+     "minDeposit": "0.00004",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 12
+    }
+   ]
+  },
+  {
+   "coin": "DOT",
+   "name": "Polkadot",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230404/8e0060bf-9aed-4003-aba3-3d2367c18215.png",
+   "networks": [
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.025",
+     "withdrawMin": "0.05",
+     "minDeposit": "0.00016",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "STATEMINT",
+     "name": "Asset Hub Polkadot",
+     "depositEnable": true,
+     "withdrawFee": "0.05",
+     "withdrawMin": "1",
+     "minDeposit": "0.02",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 3
+    },
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "0.57",
+     "withdrawMin": "1.14",
+     "minDeposit": "0.00016",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    },
+    {
+     "network": "DOT",
+     "name": "Polkadot Relay Chain",
+     "depositEnable": false,
+     "withdrawFee": "0.08",
+     "withdrawMin": "1.3",
+     "minDeposit": "1.049",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 3
+    }
+   ]
+  },
+  {
+   "coin": "POL",
+   "name": "Polygon Ecosystem Token",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240909/bb09660d-a1cb-496e-8a9b-92db30904156.png",
+   "networks": [
+    {
+     "network": "MATIC",
+     "name": "Polygon POS",
+     "depositEnable": true,
+     "withdrawFee": "0.1",
+     "withdrawMin": "0.44",
+     "minDeposit": "0.002",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 200
+    },
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "5.54",
+     "withdrawMin": "11",
+     "minDeposit": "0.002",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    }
+   ]
+  },
+  {
+   "coin": "LTC",
+   "name": "Litecoin",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/359ca651-a084-4010-92d8-4eaff96e6384.png",
+   "networks": [
+    {
+     "network": "LTC",
+     "name": "Litecoin",
+     "depositEnable": true,
+     "withdrawFee": "0.0001",
+     "withdrawMin": "0.002",
+     "minDeposit": "0.001",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 3
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.00033",
+     "withdrawMin": "0.00066",
+     "minDeposit": "0.000015",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "BCH",
+   "name": "Bitcoin Cash",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/db45566d-6c97-4944-937e-1b6333be3a7f.png",
+   "networks": [
+    {
+     "network": "BCH",
+     "name": "Bitcoin Cash",
+     "depositEnable": true,
+     "withdrawFee": "0.0002",
+     "withdrawMin": "0.002",
+     "minDeposit": "0.00001",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 2
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.000075",
+     "withdrawMin": "0.00015",
+     "minDeposit": "0.000003",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "0.0017",
+     "withdrawMin": "0.0034",
+     "minDeposit": "0.000003",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    }
+   ]
+  },
+  {
+   "coin": "NEAR",
+   "name": "NEAR Protocol",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230403/60e9f278-b213-4bca-849f-7dc425f46ad1.png",
+   "networks": [
+    {
+     "network": "NEAR",
+     "name": "NEAR Protocol",
+     "depositEnable": true,
+     "withdrawFee": "0.02",
+     "withdrawMin": "0.6",
+     "minDeposit": "0.001",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.0062",
+     "withdrawMin": "0.012",
+     "minDeposit": "0.00016",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "UNI",
+   "name": "Uniswap",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/1992e2e5-4f39-4a1a-a891-fe8afefc1e59.png",
+   "networks": [
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "0.071",
+     "withdrawMin": "0.14",
+     "minDeposit": "0.00012",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.0031",
+     "withdrawMin": "0.0062",
+     "minDeposit": "0.00012",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "ATOM",
+   "name": "Cosmos",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/b6b0ea3d-995f-4c16-b635-c76a21c0a726.png",
+   "networks": [
+    {
+     "network": "ATOM",
+     "name": "Cosmos",
+     "depositEnable": true,
+     "withdrawFee": "0.02",
+     "withdrawMin": "0.04",
+     "minDeposit": "0.00015",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "MEMO",
+     "minConfirm": 10
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.015",
+     "withdrawMin": "0.03",
+     "minDeposit": "0.00015",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "XLM",
+   "name": "Stellar Lumens",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/ed48f689-8b24-4aa9-bc38-6501f6b0f225.png",
+   "networks": [
+    {
+     "network": "XLM",
+     "name": "Stellar Network",
+     "depositEnable": true,
+     "withdrawFee": "0.004",
+     "withdrawMin": "8",
+     "minDeposit": "0.01",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "MEMO",
+     "minConfirm": 1
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.12",
+     "withdrawMin": "0.24",
+     "minDeposit": "0.01",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "ETC",
+   "name": "Ethereum Classic",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/00454e4d-b30f-4fef-bf8b-5b5fbc4b8f1e.png",
+   "networks": [
+    {
+     "network": "ETC",
+     "name": "Ethereum Classic",
+     "depositEnable": true,
+     "withdrawFee": "0.004",
+     "withdrawMin": "0.02",
+     "minDeposit": "0.00004",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 70
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.0028",
+     "withdrawMin": "0.0056",
+     "minDeposit": "0.00004",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "FIL",
+   "name": "Filecoin",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201014/6e56be27-4780-4dc7-ac1c-ec7f88940697.png",
+   "networks": [
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.031",
+     "withdrawMin": "0.062",
+     "minDeposit": "0.00025",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "0.71",
+     "withdrawMin": "1.42",
+     "minDeposit": "0.00025",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    },
+    {
+     "network": "FIL",
+     "name": "Filecoin",
+     "depositEnable": false,
+     "withdrawFee": "0.00005",
+     "withdrawMin": "0.01",
+     "minDeposit": "0.00025",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 60
+    },
+    {
+     "network": "FILEVM",
+     "name": "FILEVM",
+     "depositEnable": false,
+     "withdrawFee": "0",
+     "withdrawMin": "0",
+     "minDeposit": "0.00025",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 60
+    }
+   ]
+  },
+  {
+   "coin": "APT",
+   "name": "Aptos",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20221017/f3dff438-2cc0-4d32-b419-935ab660b3ea.png",
+   "networks": [
+    {
+     "network": "APT",
+     "name": "Aptos",
+     "depositEnable": true,
+     "withdrawFee": "0.05",
+     "withdrawMin": "0.6",
+     "minDeposit": "0.0014",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "ARB",
+   "name": "Arbitrum",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230321/d33c0f1f-f989-4ec5-b4ce-9bbe82829d0a.png",
+   "networks": [
+    {
+     "network": "ARBITRUM",
+     "name": "Arbitrum One",
+     "depositEnable": true,
+     "withdrawFee": "1.75",
+     "withdrawMin": "3.5",
+     "minDeposit": "0.01",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 30
+    },
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "2.92",
+     "withdrawMin": "5.84",
+     "minDeposit": "0.0014",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    }
+   ]
+  },
+  {
+   "coin": "OP",
+   "name": "Optimism",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220601/369d7a6a-1afe-49e1-bc55-b903bdfc470e.png",
+   "networks": [
+    {
+     "network": "OPTIMISM",
+     "name": "Optimism",
+     "depositEnable": true,
+     "withdrawFee": "0.36",
+     "withdrawMin": "0.72",
+     "minDeposit": "0.0006",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 25
+    }
+   ]
+  },
+  {
+   "coin": "INJ",
+   "name": "Injective",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250207/cf1a2b76-6e30-4e76-815a-4aaf6701a1ba.png",
+   "networks": [
+    {
+     "network": "INJ",
+     "name": "Injective",
+     "depositEnable": true,
+     "withdrawFee": "0.001",
+     "withdrawMin": "0.1",
+     "minDeposit": "0.00004",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "MEMO",
+     "minConfirm": 1
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.0027",
+     "withdrawMin": "0.0054",
+     "minDeposit": "0.00004",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": false,
+     "withdrawFee": "0.06",
+     "withdrawMin": "0.12",
+     "minDeposit": "0.00004",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    }
+   ]
+  },
+  {
+   "coin": "SUI",
+   "name": "Sui",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250426/29b2a289-c671-4a28-ba59-4b57bb748900.jpg",
+   "networks": [
+    {
+     "network": "SUI",
+     "name": "Sui",
+     "depositEnable": true,
+     "withdrawFee": "0.06",
+     "withdrawMin": "1",
+     "minDeposit": "0.0012",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.024",
+     "withdrawMin": "0.048",
+     "minDeposit": "0.00000001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "SEI",
+   "name": "Sei",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260521/1c762ad5-137f-48f8-b1cb-e5b39d0e0633.png",
+   "networks": [
+    {
+     "network": "SEIEVM",
+     "name": "SEIEVM",
+     "depositEnable": true,
+     "withdrawFee": "0.04",
+     "withdrawMin": "5",
+     "minDeposit": "0.003",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "SEI",
+     "name": "SEI",
+     "depositEnable": false,
+     "withdrawFee": "0.4",
+     "withdrawMin": "5",
+     "minDeposit": "0.003",
+     "isDefault": true,
+     "busy": true,
+     "memoLabel": "MEMO",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "TIA",
+   "name": "Celestia",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20231031/d8bdcc47-6653-4e27-bd80-4a9a8921872c.png",
+   "networks": [
+    {
+     "network": "TIA",
+     "name": "Celestia",
+     "depositEnable": true,
+     "withdrawFee": "0.1",
+     "withdrawMin": "0.4",
+     "minDeposit": "0.00015",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "MEMO",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "PEPE",
+   "name": "Pepe",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240812/a7120d40-14bd-4332-80fd-cd483ffbe086.png",
+   "networks": [
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "80171",
+     "withdrawMin": "160342",
+     "minDeposit": "0.01",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    }
+   ]
+  },
+  {
+   "coin": "SHIB",
+   "name": "SHIBA INU",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/b017e300-d68a-48e0-ae8d-7f83390e4750.png",
+   "networks": [
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "98912",
+     "withdrawMin": "197824",
+     "minDeposit": "0.99",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "4355",
+     "withdrawMin": "8710",
+     "minDeposit": "0.99",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "WLD",
+   "name": "Worldcoin",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240812/5e63bd55-8a04-4666-baf8-84a5a7048c4c.png",
+   "networks": [
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "1.2",
+     "withdrawMin": "2.4",
+     "minDeposit": "0.0003",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    },
+    {
+     "network": "WLD",
+     "name": "World Chain",
+     "depositEnable": true,
+     "withdrawFee": "0.06",
+     "withdrawMin": "0.2",
+     "minDeposit": "0.00000001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "OPTIMISM",
+     "name": "Optimism",
+     "depositEnable": true,
+     "withdrawFee": "0.09",
+     "withdrawMin": "0.18",
+     "minDeposit": "0.0003",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 25
+    }
+   ]
+  },
+  {
+   "coin": "RENDER",
+   "name": "Render",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240723/686b322a-b63a-4231-910a-eeab1465b358.png",
+   "networks": [
+    {
+     "network": "SOL",
+     "name": "Solana",
+     "depositEnable": true,
+     "withdrawFee": "0.29",
+     "withdrawMin": "0.58",
+     "minDeposit": null,
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "FET",
+   "name": "Artificial Superintelligence Alliance",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260721/7362f545-b31f-4b1f-ae6c-e7ec8f13d204.png",
+   "networks": [
+    {
+     "network": "FET",
+     "name": "Fetch.ai",
+     "depositEnable": true,
+     "withdrawFee": "0.00001",
+     "withdrawMin": "1.5",
+     "minDeposit": "0.0007",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "MEMO",
+     "minConfirm": 5
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.17",
+     "withdrawMin": "0.34",
+     "minDeposit": "0.0007",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "3.88",
+     "withdrawMin": "7.76",
+     "minDeposit": "0.0007",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    }
+   ]
+  },
+  {
+   "coin": "IMX",
+   "name": "ImmutableX",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230112/63426e7a-d347-47bc-ae01-8d5593596b8d.png",
+   "networks": [
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "4.38",
+     "withdrawMin": "8.76",
+     "minDeposit": "0.0007",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    }
+   ]
+  },
+  {
+   "coin": "HBAR",
+   "name": "Hedera Hashgraph",
+   "logo": "https://bin.bnbstatic.com/images/20191211/c782ed58-b16f-4b21-9779-1d475efb3a81.png",
+   "networks": [
+    {
+     "network": "HBAR",
+     "name": "Hedera Hashgraph",
+     "depositEnable": true,
+     "withdrawFee": "0.06",
+     "withdrawMin": "1",
+     "minDeposit": "0.013",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "MEMO",
+     "minConfirm": 1
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.3",
+     "withdrawMin": "0.6",
+     "minDeposit": "0.00000001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "VET",
+   "name": "VeChain",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250711/0d448ed0-8136-4a31-93ae-7678a79a6aea.jpeg",
+   "networks": [
+    {
+     "network": "VET",
+     "name": "VeChain",
+     "depositEnable": true,
+     "withdrawFee": "4.5",
+     "withdrawMin": "6",
+     "minDeposit": "0.03",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 12
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "3.09",
+     "withdrawMin": "6.18",
+     "minDeposit": "0.03",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "ALGO",
+   "name": "Algorand",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/887cec99-9d90-4604-9024-f9003673ee08.png",
+   "networks": [
+    {
+     "network": "ALGO",
+     "name": "Algorand",
+     "depositEnable": true,
+     "withdrawFee": "0.008",
+     "withdrawMin": "4",
+     "minDeposit": "0.006",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "MEMO",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "ICP",
+   "name": "Internet Computer",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/b0a24999-f7b2-4ae5-b1f2-083c9df79447.png",
+   "networks": [
+    {
+     "network": "ICP",
+     "name": "Internet Computer",
+     "depositEnable": true,
+     "withdrawFee": "0.0003",
+     "withdrawMin": "0.002",
+     "minDeposit": "0.0001",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "FTM",
+   "name": "Fantom",
+   "logo": "https://bin.bnbstatic.com/images/20191211/94650447-45c9-417d-be69-e74073fcc149.png",
+   "networks": [
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.032",
+     "withdrawMin": "0.064",
+     "minDeposit": "0.002",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "FTM",
+     "name": "Fantom",
+     "depositEnable": false,
+     "withdrawFee": "0.002",
+     "withdrawMin": "1",
+     "minDeposit": "0.05",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "SAND",
+   "name": "The Sandbox",
+   "logo": "https://bin.bnbstatic.com/images/20200814/1d2520e3-766c-4031-b05b-3f88562b1b31.png",
+   "networks": [
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "10",
+     "withdrawMin": "20",
+     "minDeposit": "0.003",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.48",
+     "withdrawMin": "0.96",
+     "minDeposit": "0.003",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "MATIC",
+     "name": "Polygon POS",
+     "depositEnable": true,
+     "withdrawFee": "0.59",
+     "withdrawMin": "1.18",
+     "minDeposit": "0.003",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 200
+    }
+   ]
+  },
+  {
+   "coin": "MANA",
+   "name": "Decentraland",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230404/6b960bb1-6caf-441e-95f7-fed41a035b12.png",
+   "networks": [
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "6.74",
+     "withdrawMin": "13",
+     "minDeposit": "0.003",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.3",
+     "withdrawMin": "0.6",
+     "minDeposit": "0.003",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "AXS",
+   "name": "Axie Infinity",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230404/89bdbbca-712d-405a-a093-edeaf374975b.png",
+   "networks": [
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "0.58",
+     "withdrawMin": "1.16",
+     "minDeposit": "0.00016",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    },
+    {
+     "network": "RON",
+     "name": "Ronin",
+     "depositEnable": true,
+     "withdrawFee": "0.005",
+     "withdrawMin": "0.2",
+     "minDeposit": "0.00016",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 12
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.026",
+     "withdrawMin": "0.052",
+     "minDeposit": "0.00016",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "AAVE",
+   "name": "Aave",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240711/51935450-ab9e-452c-a50a-550f8b977c6c.png",
+   "networks": [
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "0.0033",
+     "withdrawMin": "0.0066",
+     "minDeposit": "0.00001",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.00015",
+     "withdrawMin": "0.0003",
+     "minDeposit": "0.00001",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "THETA",
+   "name": "Theta Token",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230404/b76cc364-05c6-4924-87e1-34d743778ea3.png",
+   "networks": [
+    {
+     "network": "THETA",
+     "name": "Theta Token",
+     "depositEnable": true,
+     "withdrawFee": "0.15",
+     "withdrawMin": "0.3",
+     "minDeposit": "0.07",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 10
+    }
+   ]
+  },
+  {
+   "coin": "EOS",
+   "name": "EOS",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/09f93059-fe85-42cc-96b7-603ef6da07c6.png",
+   "networks": [
+    {
+     "network": "EOS",
+     "name": "Vaulta",
+     "depositEnable": true,
+     "withdrawFee": "0.08",
+     "withdrawMin": "0.16",
+     "minDeposit": "0.0018",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "MEMO",
+     "minConfirm": 1
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.25",
+     "withdrawMin": "0.5",
+     "minDeposit": "0.0018",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "TAO",
+   "name": "Bittensor",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240405/e46210b3-26dd-4eeb-976c-c209a90c3613.png",
+   "networks": [
+    {
+     "network": "TAO",
+     "name": "Bittensor",
+     "depositEnable": true,
+     "withdrawFee": "0.0004",
+     "withdrawMin": "0.01",
+     "minDeposit": "0.000004",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 3
+    }
+   ]
+  },
+  {
+   "coin": "XTZ",
+   "name": "Tezos",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/e3a871e5-049f-47e5-bd60-9852b163f0ee.png",
+   "networks": [
+    {
+     "network": "XTZ",
+     "name": "Tezos",
+     "depositEnable": true,
+     "withdrawFee": "0.1",
+     "withdrawMin": "1",
+     "minDeposit": "0.0013",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 4
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "0.072",
+     "withdrawMin": "0.14",
+     "minDeposit": "0.0013",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  },
+  {
+   "coin": "GRT",
+   "name": "The Graph",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220329/7beb8b0f-af31-4958-b835-dc8489745770.png",
+   "networks": [
+    {
+     "network": "ETH",
+     "name": "Ethereum (ERC20)",
+     "depositEnable": true,
+     "withdrawFee": "22",
+     "withdrawMin": "44",
+     "minDeposit": "0.005",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 6
+    },
+    {
+     "network": "MATIC",
+     "name": "Polygon POS",
+     "depositEnable": true,
+     "withdrawFee": "1.22",
+     "withdrawMin": "2.44",
+     "minDeposit": "0.005",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 200
+    },
+    {
+     "network": "ARBITRUM",
+     "name": "Arbitrum One",
+     "depositEnable": true,
+     "withdrawFee": "13",
+     "withdrawMin": "26",
+     "minDeposit": "0.005",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 30
+    }
+   ]
+  },
+  {
+   "coin": "BONK",
+   "name": "Bonk",
+   "logo": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20231215/c82e3e80-e26e-4ccb-8f59-ff22b21c3cb7.png",
+   "networks": [
+    {
+     "network": "SOL",
+     "name": "Solana",
+     "depositEnable": true,
+     "withdrawFee": "152183",
+     "withdrawMin": "304366",
+     "minDeposit": "0.01",
+     "isDefault": true,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    },
+    {
+     "network": "BSC",
+     "name": "BNB Smart Chain (BEP20)",
+     "depositEnable": true,
+     "withdrawFee": "6945",
+     "withdrawMin": "13890",
+     "minDeposit": "0.01",
+     "isDefault": false,
+     "busy": false,
+     "memoLabel": "",
+     "minConfirm": 1
+    }
+   ]
+  }
+ ]
+}

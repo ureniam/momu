@@ -18,6 +18,7 @@ Turn Google Colab GPU runtimes into private, **multi-user** multimodal AI engine
 - `broker/`: FastAPI + SQLite + WebSocket Broker Server (`https://mk.momumo.shop`, deployed on `makima`).
 - `colab/`: Pre-configured T4 GPU Colab Worker Notebook (`momu_worker.ipynb`) & Python GPU worker (`momu_worker.py`).
 - `android/`: Native Kotlin + Jetpack Compose Android App (`com.momu.app`, v1.2.0).
+- `mk-pay/`: Support & crypto donation page (`/support`), branding assets (`logo.png`, `favicon.png`), Binance Pay QR, and public chain/fee sync script (`sync_networks.py`).
 - `.github/workflows/build-apk.yml`: Automated GitHub Actions Android APK builder.
 
 ## Environment Variables (`broker/.env`)
