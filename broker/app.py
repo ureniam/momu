@@ -6,6 +6,7 @@ import os
 import secrets
 import time
 import uuid
+from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -14,7 +15,6 @@ from fastapi import (
     Depends,
     FastAPI,
     File,
-    Form,
     Header,
     HTTPException,
     Query,
@@ -24,19 +24,24 @@ from fastapi import (
     WebSocketDisconnect,
 )
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
 from pydantic import BaseModel
 
 import database as db
 from models_catalog import CURATED_MODELS, evaluate_gpu_fit, search_huggingface_models
 
-PUBLIC_BASE_URL = os.environ.get("MOMU_PUBLIC_URL", "https://momu.duckdns.org").rstrip("/")
+PUBLIC_BASE_URL = os.environ.get("MOMU_PUBLIC_URL", "https://mk.momumo.shop").rstrip("/")
+AUTH_ENABLED = os.environ.get("MOMU_AUTH_ENABLED", "true").strip().lower() not in ("0", "false", "no")
+ALLOW_SIGNUP = os.environ.get("MOMU_ALLOW_SIGNUP", "true").strip().lower() not in ("0", "false", "no")
 MEDIA_DIR = Path(os.environ.get("MOMU_MEDIA_DIR", "/root/momu-broker/media"))
 COLAB_DIR = Path(os.environ.get("MOMU_COLAB_DIR", "/root/momu-broker/colab"))
 STATIC_DIR = Path(os.environ.get("MOMU_STATIC_DIR", "/root/momu-broker/static"))
+DIST_DIR = Path(os.environ.get("MOMU_DIST_DIR", "/root/momu-broker/dist"))
 MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 
-app = FastAPI(title="MoMu Colab AI Broker", version="1.0.0")
+APP_VERSION = "1.2.0"
+
+app = FastAPI(title="MoMu Colab AI Broker", version=APP_VERSION)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -46,9 +51,34 @@ app.add_middleware(
 )
 
 
+# ==================== SIMPLE IN-MEMORY RATE LIMITER ====================
+
+_rate_buckets: Dict[str, List[float]] = defaultdict(list)
+
+
+def _check_rate_limit(bucket: str, limit: int, window_sec: float) -> None:
+    now = time.time()
+    cutoff = now - window_sec
+    hits = [t for t in _rate_buckets[bucket] if t > cutoff]
+    if len(hits) >= limit:
+        raise HTTPException(status_code=429, detail="Too many requests. Please wait a moment and try again.")
+    hits.append(now)
+    _rate_buckets[bucket] = hits
+
+
+def _client_ip(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for", "")
+    if fwd:
+        return fwd.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+# ==================== PER-USER WORKER STATE ====================
+
 class WorkerConnection:
-    def __init__(self, worker_id: str, ws: WebSocket, pair_code: str):
+    def __init__(self, worker_id: str, user_id: str, ws: WebSocket, pair_code: str):
         self.worker_id = worker_id
+        self.user_id = user_id
         self.ws = ws
         self.pair_code = pair_code
         self.connected_at = time.time()
@@ -87,26 +117,56 @@ class WorkerConnection:
 class BrokerState:
     def __init__(self):
         self.workers: Dict[str, WorkerConnection] = {}
-        self.active_worker_id: Optional[str] = None
-        self.global_ready_seq: int = 0
+        self.active_worker_by_user: Dict[str, str] = {}
+        self.ready_seq_by_user: Dict[str, int] = defaultdict(int)
 
-    def get_active_worker(self) -> Optional[WorkerConnection]:
-        if self.active_worker_id and self.active_worker_id in self.workers:
-            return self.workers[self.active_worker_id]
-        if self.workers:
-            # Pick most recently seen worker
-            w = max(self.workers.values(), key=lambda x: x.last_seen)
-            self.active_worker_id = w.worker_id
+    def add_worker(self, conn: WorkerConnection) -> None:
+        self.workers[conn.worker_id] = conn
+        self.active_worker_by_user[conn.user_id] = conn.worker_id
+
+    def remove_worker(self, conn: WorkerConnection) -> None:
+        self.workers.pop(conn.worker_id, None)
+        if self.active_worker_by_user.get(conn.user_id) == conn.worker_id:
+            remaining = self.get_workers_for_user(conn.user_id)
+            if remaining:
+                best = max(remaining, key=lambda x: x.last_seen)
+                self.active_worker_by_user[conn.user_id] = best.worker_id
+            else:
+                self.active_worker_by_user.pop(conn.user_id, None)
+
+    def get_workers_for_user(self, user_id: str) -> List[WorkerConnection]:
+        if not user_id:
+            return []
+        return [w for w in self.workers.values() if w.user_id == user_id]
+
+    def get_active_worker(self, user_id: str) -> Optional[WorkerConnection]:
+        if not user_id:
+            return None
+        wid = self.active_worker_by_user.get(user_id)
+        if wid and wid in self.workers and self.workers[wid].user_id == user_id:
+            return self.workers[wid]
+        user_workers = self.get_workers_for_user(user_id)
+        if user_workers:
+            w = max(user_workers, key=lambda x: x.last_seen)
+            self.active_worker_by_user[user_id] = w.worker_id
             return w
         return None
 
-    def get_gpu_vram_gb(self) -> tuple[float, bool, Optional[float]]:
-        w = self.get_active_worker()
+    async def disconnect_user_workers(self, user_id: str, reason: str = "Session or pairing code revoked") -> None:
+        for w in list(self.get_workers_for_user(user_id)):
+            try:
+                await w.ws.close(code=4002, reason=reason)
+            except Exception:
+                pass
+            self.remove_worker(w)
+
+    def get_gpu_vram_gb(self, user_id: str) -> tuple[float, bool, Optional[float]]:
+        w = self.get_active_worker(user_id)
         if w and w.telemetry.get("vram_total_mb", 0) > 0:
             vram_gb = float(w.telemetry["vram_total_mb"]) / 1024.0
             disk_gb = float(w.telemetry.get("disk_free_gb", 0.0) or 0.0)
             return vram_gb, False, (disk_gb if disk_gb > 0 else None)
-        # Default preview to free Colab T4 (15.0 GB) when offline
+        # Default preview to free Colab T4 (15.0 GB) when this user's worker is offline
         return 15.0, True, None
 
     async def send_command(self, worker: WorkerConnection, payload: Dict[str, Any]) -> None:
@@ -123,14 +183,29 @@ class BrokerState:
         loop = asyncio.get_running_loop()
         fut: asyncio.Future = loop.create_future()
         worker.pending_jobs[job_id] = fut
+        model_id = worker.telemetry.get("model_id")
+        db.log_job(worker.user_id, job_id, job_type, model_id, "running")
         try:
             await self.send_command(
                 worker,
                 {"type": "run_job", "job_id": job_id, "job_type": job_type, "params": params},
             )
-            return await asyncio.wait_for(fut, timeout=timeout_sec)
+            res = await asyncio.wait_for(fut, timeout=timeout_sec)
+            db.log_job(
+                worker.user_id,
+                job_id,
+                job_type,
+                model_id,
+                "completed" if res.get("ok") else "error",
+                summary=str(res.get("error") or "")[:200],
+            )
+            return res
         except asyncio.TimeoutError:
+            db.log_job(worker.user_id, job_id, job_type, model_id, "error", summary="Timed out")
             raise HTTPException(status_code=504, detail="Colab worker timed out waiting for job result")
+        except Exception as exc:
+            db.log_job(worker.user_id, job_id, job_type, model_id, "error", summary=str(exc)[:200])
+            raise
         finally:
             worker.pending_jobs.pop(job_id, None)
 
@@ -148,6 +223,11 @@ async def _cleanup_old_media_loop():
     while True:
         try:
             cutoff = time.time() - 86400  # 24 hours
+            for path_str in db.cleanup_expired_media_records(cutoff):
+                try:
+                    Path(path_str).unlink(missing_ok=True)
+                except OSError:
+                    pass
             for p in MEDIA_DIR.glob("*"):
                 if p.is_file() and p.stat().st_mtime < cutoff:
                     p.unlink(missing_ok=True)
@@ -166,27 +246,42 @@ def _extract_bearer(authorization: Optional[str]) -> str:
     return authorization.strip()
 
 
-def require_session(authorization: Optional[str] = Header(default=None)) -> str:
+def require_session(authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
     token = _extract_bearer(authorization)
-    user = db.verify_session(token)
-    if not user:
-        raise HTTPException(status_code=401, detail="Invalid or expired MoMu session token")
+    sess = db.verify_session(token)
+    if sess:
+        return sess
+    if not AUTH_ENABLED:
+        adm = db.get_default_admin()
+        if adm:
+            return {"user_id": adm["id"], "username": adm["username"], "role": adm["role"]}
+    raise HTTPException(status_code=401, detail="Invalid or expired MoMu session token")
+
+
+def require_admin(user: Dict[str, Any] = Depends(require_session)) -> Dict[str, Any]:
+    if user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
     return user
 
 
-def require_session_or_pair(
+def require_principal_or_pair(
     authorization: Optional[str] = Header(default=None),
     x_pair_code: Optional[str] = Header(default=None),
     code: Optional[str] = Query(default=None),
-) -> str:
+) -> Dict[str, Any]:
     token = _extract_bearer(authorization)
-    if token and db.verify_session(token):
-        return "session"
-    if token and db.verify_api_key(token):
-        return "api_key"
-    pair = x_pair_code or code or ""
-    if pair and db.is_valid_pairing_code(pair):
-        return "worker"
+    if token:
+        sess = db.verify_session(token)
+        if sess:
+            return {"user_id": sess["user_id"], "username": sess["username"], "source": "session"}
+        kinfo = db.verify_api_key(token)
+        if kinfo:
+            return {"user_id": kinfo["user_id"], "username": kinfo["username"], "source": "api_key"}
+    pair = (x_pair_code or code or "").strip()
+    if pair:
+        owner_id = db.get_pairing_code_owner(pair)
+        if owner_id:
+            return {"user_id": owner_id, "username": "", "source": "worker"}
     raise HTTPException(status_code=401, detail="Unauthorized")
 
 
@@ -195,10 +290,16 @@ def require_openai_key(authorization: Optional[str] = Header(default=None)) -> D
     info = db.verify_api_key(raw)
     if info:
         return info
-    # Also allow logged-in admin session to test /v1 endpoints
-    user = db.verify_session(raw)
-    if user:
-        return {"id": "admin_session", "name": user}
+    # Also allow logged-in user session to test their own /v1 endpoints
+    sess = db.verify_session(raw)
+    if sess:
+        return {
+            "id": "session",
+            "user_id": sess["user_id"],
+            "username": sess["username"],
+            "role": sess["role"],
+            "name": sess["username"],
+        }
     raise HTTPException(status_code=401, detail="Invalid API key. Generate a key inside the MoMu app.")
 
 
@@ -207,6 +308,13 @@ def require_openai_key(authorization: Optional[str] = Header(default=None)) -> D
 class LoginRequest(BaseModel):
     username: str
     password: str
+    remember: bool = True
+
+
+class RegisterRequest(BaseModel):
+    username: str
+    password: str
+    remember: bool = True
 
 
 class HfVerifyRequest(BaseModel):
@@ -222,39 +330,36 @@ class LoadModelRequest(BaseModel):
     hf_token: Optional[str] = None
 
 
+class CreateKeyRequest(BaseModel):
+    name: str = "My App Key"
+
+
 class InferRequest(BaseModel):
     task: Optional[str] = None
     prompt: str = ""
-    system_prompt: Optional[str] = None
     messages: Optional[List[Dict[str, Any]]] = None
     media_id: Optional[str] = None
-    media_type: Optional[str] = None  # image | video | audio
+    media_type: Optional[str] = None
     max_tokens: int = 512
     temperature: float = 0.7
-    negative_prompt: Optional[str] = None
     steps: int = 20
     width: int = 512
     height: int = 512
-    duration_sec: int = 5
+    duration_sec: int = 6
 
 
-class CreateKeyRequest(BaseModel):
-    name: str = "MoMu Key"
+# ==================== HEALTH, APK & WEB PAGES ====================
 
-
-# ==================== HEALTH & COLAB LAUNCHER ====================
-
-@app.get("/health")
+@app.get("/api/health")
 async def health():
-    w = state.get_active_worker()
+    # Intentionally does NOT leak any user's GPU/model status
     return {
         "ok": True,
         "service": "momu-broker",
-        "version": "1.0.0",
-        "worker_online": w is not None,
-        "gpu_name": w.telemetry.get("gpu_name") if w else None,
-        "model_id": w.telemetry.get("model_id") if w else None,
-        "model_status": w.telemetry.get("model_status") if w else "offline",
+        "version": APP_VERSION,
+        "auth_enabled": AUTH_ENABLED,
+        "allow_signup": ALLOW_SIGNUP,
+        "multi_user": True,
     }
 
 
@@ -266,10 +371,6 @@ async def root_page():
             content=index_file.read_text(encoding="utf-8"),
             headers={"Cache-Control": "no-cache"},
         )
-    w = state.get_active_worker()
-    status_badge = "ONLINE" if w else "OFFLINE"
-    gpu = w.telemetry.get("gpu_name", "No GPU Connected") if w else "No Colab Connected"
-    model = (w.telemetry.get("model_id") or "None loaded") if w else "None"
     return f"""<!doctype html>
 <html>
 <head>
@@ -280,26 +381,17 @@ body{{margin:0;background:#0b0f14;color:#e6edf3;font-family:system-ui,-apple-sys
 .card{{max-width:520px;width:100%;background:#131a23;border:1px solid #243244;border-radius:16px;padding:24px}}
 h1{{margin:0 0 6px;font-size:24px;color:#38bdf8}}
 .sub{{color:#8b9bb0;font-size:14px;margin-bottom:18px}}
-.row{{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #1e2a38;font-size:14px}}
-.ok{{color:#22c55e;font-weight:700}} .off{{color:#f87171;font-weight:700}}
 .btn{{display:inline-block;margin-top:16px;background:#22c55e;color:#052e16;font-weight:700;text-decoration:none;padding:12px 16px;border-radius:10px}}
 </style>
 </head>
 <body>
 <div class="card">
-  <h1>MoMu Broker</h1>
-  <div class="sub">Colab GPU AI Broker - Colab GPU AI Broker &amp; OpenAI Gateway</div>
-  <div class="row"><span>Colab Worker</span><span class="{'ok' if w else 'off'}">{status_badge}</span></div>
-  <div class="row"><span>Connected GPU</span><span>{gpu}</span></div>
-  <div class="row"><span>Loaded Model</span><span>{model}</span></div>
-  <div class="row"><span>OpenAI Gateway</span><span><code>{PUBLIC_BASE_URL}/v1</code></span></div>
+  <h1>MoMu Broker v{APP_VERSION}</h1>
+  <div class="sub">Multi-user Colab GPU AI Broker &amp; OpenAI Gateway (<code>{PUBLIC_BASE_URL}/v1</code>)</div>
   <a class="btn" href="/colab">Open Colab GPU Launcher</a>
   <a class="btn" href="/apk" style="background:#38bdf8;color:#082f49;margin-left:8px">Download MoMu APK</a>
 </div>
 </body></html>"""
-
-
-DIST_DIR = Path(os.environ.get("MOMU_DIST_DIR", "/root/momu-broker/dist"))
 
 
 def _read_latest_release() -> Dict[str, Any]:
@@ -312,11 +404,11 @@ def _read_latest_release() -> Dict[str, Any]:
         except Exception:
             pass
     return {
-        "version_code": 3,
-        "version_name": "1.1.1",
-        "changelog": "In-app persistent Colab tab, Keep-Alive WakeLock service, and Built-in Auto-Update!",
+        "version_code": 4,
+        "version_name": APP_VERSION,
+        "changelog": "Multi-user accounts with strict user isolation, self-signup, auto-remember login, and mk.momumo.shop default URL!",
         "apk_url": f"{PUBLIC_BASE_URL}/apk",
-        "filename": "MoMu-v1.1.1.apk",
+        "filename": f"MoMu-v{APP_VERSION}.apk",
     }
 
 
@@ -325,23 +417,23 @@ async def get_app_version():
     meta = _read_latest_release()
     return {
         "ok": True,
-        "version_code": int(meta.get("version_code", 3)),
-        "version_name": str(meta.get("version_name", "1.1.1")),
+        "version_code": int(meta.get("version_code", 4)),
+        "version_name": str(meta.get("version_name", APP_VERSION)),
         "changelog": str(meta.get("changelog", "")),
         "apk_url": str(meta.get("apk_url") or f"{PUBLIC_BASE_URL}/apk"),
-        "filename": str(meta.get("filename", "MoMu-v1.1.1.apk")),
+        "filename": str(meta.get("filename", f"MoMu-v{APP_VERSION}.apk")),
     }
 
 
 @app.api_route("/apk", methods=["GET", "HEAD"])
 async def download_apk():
     meta = _read_latest_release()
-    fname = meta.get("filename", "MoMu-v1.1.1.apk")
+    fname = meta.get("filename", f"MoMu-v{APP_VERSION}.apk")
     candidates = [
         DIST_DIR / fname,
+        DIST_DIR / f"MoMu-v{APP_VERSION}.apk",
+        DIST_DIR / "MoMu-release.apk",
         DIST_DIR / "MoMu-v1.1.1.apk",
-        DIST_DIR / "MoMu-v1.1.0.apk",
-        DIST_DIR / "MoMu-v1.0.0.apk",
     ]
     apk_path = next((p for p in candidates if p.exists()), None)
     if not apk_path:
@@ -357,10 +449,9 @@ async def download_apk():
 async def colab_launcher_page(code: Optional[str] = Query(default=None)):
     pair_code = code.strip() if (code and db.is_valid_pairing_code(code)) else ""
     if not pair_code:
-        # Never leak active pairing code publicly without passing ?code=...
         cmd_preview = f"!curl -fsSL {PUBLIC_BASE_URL}/worker/momu_worker.py -o momu_worker.py && python3 momu_worker.py --broker {PUBLIC_BASE_URL} --code YOUR_PAIR_CODE"
         nb_href = "/colab/notebook.ipynb"
-        code_note = "Paste your Pairing Code from the MoMu App."
+        code_note = "Paste your personal Pairing Code from the MoMu App."
     else:
         cmd_preview = f"!curl -fsSL {PUBLIC_BASE_URL}/worker/momu_worker.py -o momu_worker.py && python3 momu_worker.py --broker {PUBLIC_BASE_URL} --code {pair_code}"
         nb_href = f"/colab/notebook.ipynb?code={pair_code}"
@@ -393,7 +484,7 @@ pre{{background:#070b10;border:1px solid #1f2d3d;padding:12px;border-radius:10px
   <div class="card">
     <h1>MoMu Colab GPU Launcher</h1>
     <div class="badge">{code_note}</div>
-    <p>Google Colab needs 1 manual Run tap for free T4 GPU. Follow these 2 quick taps and MoMu App will auto-connect:</p>
+    <p>Google Colab needs 1 manual Run tap for free T4 GPU. Your pairing code connects strictly to your private MoMu account:</p>
 
     <div class="step"><div class="num">1</div><div>Tap <b>Copy 1-Line GPU Command</b> below.</div></div>
     <div class="step"><div class="num">2</div><div>Tap <b>Open Google Colab</b>, set <b>Runtime &rarr; Change runtime type &rarr; T4 GPU</b> (first time only), paste &amp; press <b>Play</b>!</div></div>
@@ -432,6 +523,7 @@ async def serve_prefilled_notebook(code: Optional[str] = Query(default=None)):
         raise HTTPException(status_code=404, detail="Colab notebook not deployed yet")
     raw = nb_file.read_text(encoding="utf-8")
     raw = raw.replace("https://momu.duckdns.org", PUBLIC_BASE_URL)
+    raw = raw.replace("https://mk.momumo.shop", PUBLIC_BASE_URL)
     if code and db.is_valid_pairing_code(code):
         raw = raw.replace("PASTE_PAIR_CODE_FROM_MOMU_APP", code.strip())
     return Response(
@@ -443,37 +535,73 @@ async def serve_prefilled_notebook(code: Optional[str] = Query(default=None)):
 
 # ==================== AUTH & ACCOUNT CONNECTIONS ====================
 
-@app.post("/api/auth/login")
-async def login(body: LoginRequest):
-    if not db.verify_admin_login(body.username, body.password):
-        raise HTTPException(status_code=401, detail="Invalid username or password")
-    token = db.create_session(body.username)
-    pair = db.get_or_create_pairing_code(rotate=False)
+@app.post("/api/auth/register")
+async def register(body: RegisterRequest, request: Request):
+    if not ALLOW_SIGNUP:
+        raise HTTPException(status_code=403, detail="New account registration is disabled on this server")
+    _check_rate_limit(f"reg:{_client_ip(request)}", limit=10, window_sec=3600)
+    try:
+        user = db.create_user(body.username, body.password, role="user")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    token = db.create_session(user["id"], user["username"], remember=body.remember)
     return {
         "ok": True,
         "token": token,
-        "username": body.username,
+        "user_id": user["id"],
+        "username": user["username"],
+        "role": user["role"],
+        "broker_url": PUBLIC_BASE_URL,
+        "pairing_code": user["pairing_code"],
+    }
+
+
+@app.post("/api/auth/login")
+async def login(body: LoginRequest, request: Request):
+    _check_rate_limit(f"login:{_client_ip(request)}", limit=30, window_sec=300)
+    user = db.verify_user_login(body.username, body.password)
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+    token = db.create_session(user["id"], user["username"], remember=body.remember)
+    pair = db.get_or_create_pairing_code(user["id"], rotate=False)
+    return {
+        "ok": True,
+        "token": token,
+        "user_id": user["id"],
+        "username": user["username"],
+        "role": user["role"],
         "broker_url": PUBLIC_BASE_URL,
         "pairing_code": pair["code"],
     }
 
 
+@app.post("/api/auth/logout")
+async def logout(authorization: Optional[str] = Header(default=None)):
+    token = _extract_bearer(authorization)
+    if token:
+        db.revoke_session(token)
+    return {"ok": True}
+
+
 @app.get("/api/auth/me")
-async def auth_me(user: str = Depends(require_session)):
-    pair = db.get_or_create_pairing_code(rotate=False)
-    hf_user = db.get_setting("hf_username")
+async def auth_me(user: Dict[str, Any] = Depends(require_session)):
+    pair = db.get_or_create_pairing_code(user["user_id"], rotate=False)
+    hf_token, hf_user = db.get_user_hf(user["user_id"])
     return {
         "ok": True,
-        "username": user,
+        "user_id": user["user_id"],
+        "username": user["username"],
+        "role": user["role"],
         "broker_url": PUBLIC_BASE_URL,
         "pairing_code": pair["code"],
-        "hf_connected": bool(db.get_setting("hf_token")),
+        "hf_connected": bool(hf_token),
         "hf_username": hf_user,
     }
 
 
 @app.post("/api/hf/verify")
-async def verify_hf(body: HfVerifyRequest, user: str = Depends(require_session)):
+async def verify_hf(body: HfVerifyRequest, user: Dict[str, Any] = Depends(require_session)):
     token = body.hf_token.strip()
     if not token:
         raise HTTPException(status_code=400, detail="HuggingFace token cannot be empty")
@@ -487,8 +615,7 @@ async def verify_hf(body: HfVerifyRequest, user: str = Depends(require_session))
     info = r.json()
     hf_name = info.get("name") or info.get("fullname") or "hf-user"
     if body.save_on_broker:
-        db.set_setting("hf_token", token)
-        db.set_setting("hf_username", hf_name)
+        db.set_user_hf(user["user_id"], token, hf_name)
     return {
         "ok": True,
         "username": hf_name,
@@ -499,15 +626,14 @@ async def verify_hf(body: HfVerifyRequest, user: str = Depends(require_session))
 
 
 @app.delete("/api/hf/disconnect")
-async def disconnect_hf(user: str = Depends(require_session)):
-    db.set_setting("hf_token", "")
-    db.set_setting("hf_username", "")
+async def disconnect_hf(user: Dict[str, Any] = Depends(require_session)):
+    db.set_user_hf(user["user_id"], "", "")
     return {"ok": True}
 
 
 @app.get("/api/colab/pairing")
-async def get_pairing(user: str = Depends(require_session)):
-    pair = db.get_or_create_pairing_code(rotate=False)
+async def get_pairing(user: Dict[str, Any] = Depends(require_session)):
+    pair = db.get_or_create_pairing_code(user["user_id"], rotate=False)
     code = pair["code"]
     return {
         "ok": True,
@@ -521,8 +647,10 @@ async def get_pairing(user: str = Depends(require_session)):
 
 
 @app.post("/api/colab/pairing/rotate")
-async def rotate_pairing(user: str = Depends(require_session)):
-    pair = db.get_or_create_pairing_code(rotate=True)
+async def rotate_pairing(user: Dict[str, Any] = Depends(require_session)):
+    pair = db.get_or_create_pairing_code(user["user_id"], rotate=True)
+    # Disconnect only THIS user's workers connected with the revoked code
+    await state.disconnect_user_workers(user["user_id"], reason="Pairing code rotated")
     code = pair["code"]
     return {
         "ok": True,
@@ -532,11 +660,42 @@ async def rotate_pairing(user: str = Depends(require_session)):
     }
 
 
+# ==================== ADMIN MANAGEMENT (METADATA ONLY) ====================
+
+@app.get("/api/admin/users")
+async def admin_list_users(admin: Dict[str, Any] = Depends(require_admin)):
+    users = db.list_users_admin()
+    for u in users:
+        w = state.get_active_worker(u["id"])
+        u["worker_online"] = w is not None
+        u["gpu_name"] = w.telemetry.get("gpu_name") if w else None
+        u["model_status"] = w.telemetry.get("model_status") if w else "offline"
+    return {"ok": True, "users": users}
+
+
+@app.delete("/api/admin/users/{target_user_id}")
+async def admin_delete_user(target_user_id: str, admin: Dict[str, Any] = Depends(require_admin)):
+    if target_user_id == admin["user_id"]:
+        raise HTTPException(status_code=400, detail="Admin cannot delete their own account")
+    await state.disconnect_user_workers(target_user_id, reason="Account deleted")
+    paths = db.delete_user(target_user_id)
+    if paths is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    for p in paths:
+        try:
+            Path(p).unlink(missing_ok=True)
+        except OSError:
+            pass
+    return {"ok": True}
+
+
 # ==================== LIVE STATUS & WORKER WEBSOCKET ====================
 
 @app.get("/api/status")
-async def get_status(user: str = Depends(require_session)):
-    w = state.get_active_worker()
+async def get_status(user: Dict[str, Any] = Depends(require_session)):
+    uid = user["user_id"]
+    w = state.get_active_worker(uid)
+    hf_token, hf_user = db.get_user_hf(uid)
     if not w:
         return {
             "worker_online": False,
@@ -565,10 +724,12 @@ async def get_status(user: str = Depends(require_session)):
                 "phase": "offline",
                 "message": "Tap Start Colab GPU to connect",
             },
-            "ready_event_id": state.global_ready_seq,
+            "ready_event_id": state.ready_seq_by_user.get(uid, 0),
             "ready_model_id": None,
-            "hf_connected": bool(db.get_setting("hf_token")),
-            "hf_username": db.get_setting("hf_username") or "",
+            "hf_connected": bool(hf_token),
+            "hf_username": hf_user,
+            "username": user["username"],
+            "role": user["role"],
         }
 
     t = w.telemetry
@@ -576,7 +737,7 @@ async def get_status(user: str = Depends(require_session)):
     return {
         "worker_online": True,
         "worker_id": w.worker_id,
-        "workers_count": len(state.workers),
+        "workers_count": len(state.get_workers_for_user(uid)),
         "connected_seconds": int(time.time() - w.connected_at),
         "last_seen_ago": round(time.time() - w.last_seen, 1),
         "gpu_name": t.get("gpu_name", "Unknown GPU"),
@@ -598,22 +759,24 @@ async def get_status(user: str = Depends(require_session)):
         "progress": t.get("progress") or {},
         "ready_event_id": w.ready_event_id,
         "ready_model_id": w.ready_model_id,
-        "hf_connected": bool(db.get_setting("hf_token")),
-        "hf_username": db.get_setting("hf_username") or "",
+        "hf_connected": bool(hf_token),
+        "hf_username": hf_user,
+        "username": user["username"],
+        "role": user["role"],
     }
 
 
 @app.websocket("/ws/worker")
 async def worker_ws(ws: WebSocket, code: str = Query(default="")):
-    if not db.is_valid_pairing_code(code):
+    owner_user_id = db.get_pairing_code_owner(code)
+    if not owner_user_id:
         await ws.close(code=4001, reason="Invalid pairing code")
         return
 
     await ws.accept()
     worker_id = f"colab_{secrets.token_hex(4)}"
-    conn = WorkerConnection(worker_id=worker_id, ws=ws, pair_code=code)
-    state.workers[worker_id] = conn
-    state.active_worker_id = worker_id
+    conn = WorkerConnection(worker_id=worker_id, user_id=owner_user_id, ws=ws, pair_code=code.strip())
+    state.add_worker(conn)
 
     try:
         await ws.send_text(
@@ -639,10 +802,10 @@ async def worker_ws(ws: WebSocket, code: str = Query(default="")):
                 new_status = conn.telemetry.get("model_status")
                 new_model = conn.telemetry.get("model_id")
 
-                # Trigger ready notification sequence when model transitions to ready
+                # Ready notification sequence strictly per user
                 if new_status == "ready" and new_model and (prev_status != "ready" or prev_model != new_model):
-                    state.global_ready_seq += 1
-                    conn.ready_event_id = state.global_ready_seq
+                    state.ready_seq_by_user[owner_user_id] += 1
+                    conn.ready_event_id = state.ready_seq_by_user[owner_user_id]
                     conn.ready_model_id = new_model
                     conn.ready_at = time.time()
 
@@ -663,9 +826,7 @@ async def worker_ws(ws: WebSocket, code: str = Query(default="")):
         for fut in conn.pending_jobs.values():
             if not fut.done():
                 fut.set_exception(HTTPException(status_code=503, detail="Colab worker disconnected during job"))
-        state.workers.pop(worker_id, None)
-        if state.active_worker_id == worker_id:
-            state.active_worker_id = next(iter(state.workers.keys()), None)
+        state.remove_worker(conn)
 
 
 # ==================== HUGGINGFACE MODEL CATALOG & GPU FIT ====================
@@ -675,10 +836,11 @@ async def models_catalog(
     category: str = Query(default="all"),
     uncensored_only: bool = Query(default=False),
     use_4bit: bool = Query(default=True),
-    user: str = Depends(require_session),
+    user: Dict[str, Any] = Depends(require_session),
 ):
-    gpu_vram_gb, is_preview, disk_free_gb = state.get_gpu_vram_gb()
-    w = state.get_active_worker()
+    uid = user["user_id"]
+    gpu_vram_gb, is_preview, disk_free_gb = state.get_gpu_vram_gb(uid)
+    w = state.get_active_worker(uid)
     gpu_name = w.telemetry.get("gpu_name", "Tesla T4 (Preview)") if w else "Tesla T4 (Preview - 15 GB)"
 
     items = []
@@ -704,17 +866,18 @@ async def models_search(
     q: str = Query(..., min_length=1),
     category: str = Query(default="all"),
     use_4bit: bool = Query(default=True),
-    user: str = Depends(require_session),
+    user: Dict[str, Any] = Depends(require_session),
 ):
-    hf_token = db.get_setting("hf_token") or None
-    gpu_vram_gb, is_preview, disk_free_gb = state.get_gpu_vram_gb()
-    w = state.get_active_worker()
+    uid = user["user_id"]
+    hf_token, _ = db.get_user_hf(uid)
+    gpu_vram_gb, is_preview, disk_free_gb = state.get_gpu_vram_gb(uid)
+    w = state.get_active_worker(uid)
     gpu_name = w.telemetry.get("gpu_name", "Tesla T4 (Preview)") if w else "Tesla T4 (Preview - 15 GB)"
 
     raw_models = await search_huggingface_models(
         query=q,
         category=None if category == "all" else category,
-        hf_token=hf_token,
+        hf_token=hf_token or None,
         limit=20,
     )
     evaluated = [
@@ -733,16 +896,17 @@ async def models_search(
 
 
 @app.post("/api/models/load")
-async def load_model(body: LoadModelRequest, user: str = Depends(require_session)):
-    w = state.get_active_worker()
+async def load_model(body: LoadModelRequest, user: Dict[str, Any] = Depends(require_session)):
+    uid = user["user_id"]
+    w = state.get_active_worker(uid)
     if not w:
         raise HTTPException(
             status_code=503,
-            detail="No Colab GPU worker connected. Tap 'Start Colab GPU' first.",
+            detail="No Colab GPU worker connected to your account. Tap 'Start Colab GPU' first.",
         )
-    hf_token = (body.hf_token or "").strip() or (db.get_setting("hf_token") or "")
+    user_hf, _ = db.get_user_hf(uid)
+    hf_token = (body.hf_token or "").strip() or user_hf
 
-    # Mark immediately so UI shows progress card right away
     w.telemetry["model_id"] = body.repo_id.strip()
     w.telemetry["model_category"] = body.category
     w.telemetry["model_task"] = body.task
@@ -774,20 +938,20 @@ async def load_model(body: LoadModelRequest, user: str = Depends(require_session
 
 
 @app.post("/api/models/unload")
-async def unload_model(user: str = Depends(require_session)):
-    w = state.get_active_worker()
+async def unload_model(user: Dict[str, Any] = Depends(require_session)):
+    w = state.get_active_worker(user["user_id"])
     if not w:
         return {"ok": True, "status": "offline"}
     await state.send_command(w, {"type": "unload_model"})
     return {"ok": True, "status": "unloading"}
 
 
-# ==================== MEDIA UPLOAD / DOWNLOAD ====================
+# ==================== PER-USER MEDIA UPLOAD / DOWNLOAD ====================
 
 @app.post("/api/media/upload")
 async def upload_media(
     file: UploadFile = File(...),
-    auth: str = Depends(require_session_or_pair),
+    principal: Dict[str, Any] = Depends(require_principal_or_pair),
 ):
     ext = Path(file.filename or "file.bin").suffix[:10] or ".bin"
     media_id = f"med_{uuid.uuid4().hex[:14]}"
@@ -806,7 +970,7 @@ async def upload_media(
             out.write(chunk)
 
     ctype = file.content_type or mimetypes.guess_type(file.filename or "")[0] or "application/octet-stream"
-    db.save_media_record(media_id, file.filename or f"{media_id}{ext}", ctype, size, str(dest))
+    db.save_media_record(principal["user_id"], media_id, file.filename or f"{media_id}{ext}", ctype, size, str(dest))
     return {
         "ok": True,
         "media_id": media_id,
@@ -817,6 +981,24 @@ async def upload_media(
     }
 
 
+def _resolve_media_caller_user_id(
+    authorization: Optional[str],
+    token: Optional[str],
+    code: Optional[str],
+) -> Optional[str]:
+    raw = _extract_bearer(authorization) or (token or "")
+    if raw:
+        sess = db.verify_session(raw)
+        if sess:
+            return sess["user_id"]
+        kinfo = db.verify_api_key(raw)
+        if kinfo:
+            return kinfo["user_id"]
+    if code:
+        return db.get_pairing_code_owner(code)
+    return None
+
+
 @app.get("/api/media/{media_id}")
 async def download_media(
     media_id: str,
@@ -824,33 +1006,35 @@ async def download_media(
     code: Optional[str] = Query(default=None),
     authorization: Optional[str] = Header(default=None),
 ):
-    # Support header auth OR query token/code (needed by Android ExoPlayer & Coil image loader!)
-    raw = _extract_bearer(authorization) or (token or "")
-    authed = bool(
-        (raw and (db.verify_session(raw) or db.verify_api_key(raw)))
-        or (code and db.is_valid_pairing_code(code))
-    )
-    if not authed:
+    caller_user_id = _resolve_media_caller_user_id(authorization, token, code)
+    if not caller_user_id:
         raise HTTPException(status_code=401, detail="Unauthorized media access")
 
     rec = db.get_media_record(media_id)
-    if not rec or not os.path.exists(rec["file_path"]):
+    # Strict user_id isolation: return 404 for missing OR another user's media
+    if not rec or rec.get("user_id") != caller_user_id or not os.path.exists(rec["file_path"]):
         raise HTTPException(status_code=404, detail="Media not found")
     return FileResponse(rec["file_path"], media_type=rec["content_type"], filename=rec["filename"])
 
 
-# ==================== UNIFIED MULTIMODAL INFERENCE (ANDROID STUDIO) ====================
+# ==================== UNIFIED MULTIMODAL INFERENCE (USER ISOLATED) ====================
 
 @app.post("/api/infer")
-async def run_inference(body: InferRequest, user: str = Depends(require_session)):
-    w = state.get_active_worker()
+async def run_inference(body: InferRequest, user: Dict[str, Any] = Depends(require_session)):
+    uid = user["user_id"]
+    w = state.get_active_worker(uid)
     if not w:
-        raise HTTPException(status_code=503, detail="Colab worker is offline")
+        raise HTTPException(status_code=503, detail="Your Colab worker is offline")
     if w.telemetry.get("model_status") != "ready":
         raise HTTPException(
             status_code=409,
             detail=f"Model is not ready yet (current status: {w.telemetry.get('model_status')})",
         )
+
+    if body.media_id:
+        rec = db.get_media_record(body.media_id)
+        if not rec or rec.get("user_id") != uid:
+            raise HTTPException(status_code=404, detail="Input media not found")
 
     task = body.task or w.telemetry.get("model_task") or "chat"
     params = body.model_dump()
@@ -876,43 +1060,43 @@ async def run_inference(body: InferRequest, user: str = Depends(require_session)
     }
 
 
-# ==================== API KEY MANAGEMENT ====================
+# ==================== PER-USER API KEY MANAGEMENT ====================
 
 @app.get("/api/keys")
-async def get_keys(user: str = Depends(require_session)):
+async def get_keys(user: Dict[str, Any] = Depends(require_session)):
     return {
         "ok": True,
         "base_url": f"{PUBLIC_BASE_URL}/v1",
-        "keys": db.list_api_keys(),
+        "keys": db.list_api_keys(user["user_id"]),
     }
 
 
 @app.post("/api/keys")
-async def create_key(body: CreateKeyRequest, user: str = Depends(require_session)):
-    item = db.create_api_key(body.name)
+async def create_key(body: CreateKeyRequest, user: Dict[str, Any] = Depends(require_session)):
+    item = db.create_api_key(user["user_id"], body.name)
     item["base_url"] = f"{PUBLIC_BASE_URL}/v1"
     return {"ok": True, "key_info": item}
 
 
 @app.post("/api/keys/{key_id}/revoke")
-async def revoke_key(key_id: str, user: str = Depends(require_session)):
-    if not db.revoke_api_key(key_id):
+async def revoke_key(key_id: str, user: Dict[str, Any] = Depends(require_session)):
+    if not db.revoke_api_key(user["user_id"], key_id):
         raise HTTPException(status_code=404, detail="API key not found")
     return {"ok": True}
 
 
 @app.delete("/api/keys/{key_id}")
-async def delete_key(key_id: str, user: str = Depends(require_session)):
-    if not db.delete_api_key(key_id):
+async def delete_key(key_id: str, user: Dict[str, Any] = Depends(require_session)):
+    if not db.delete_api_key(user["user_id"], key_id):
         raise HTTPException(status_code=404, detail="API key not found")
     return {"ok": True}
 
 
-# ==================== OPENAI-COMPATIBLE GATEWAY (/v1/*) ====================
+# ==================== OPENAI-COMPATIBLE GATEWAY (/v1/*, USER ISOLATED) ====================
 
 @app.get("/v1/models")
 async def openai_list_models(key_info: Dict[str, Any] = Depends(require_openai_key)):
-    w = state.get_active_worker()
+    w = state.get_active_worker(key_info["user_id"])
     data = []
     if w and w.telemetry.get("model_id") and w.telemetry.get("model_status") == "ready":
         data.append(
@@ -920,7 +1104,7 @@ async def openai_list_models(key_info: Dict[str, Any] = Depends(require_openai_k
                 "id": w.telemetry["model_id"],
                 "object": "model",
                 "created": int(w.ready_at or time.time()),
-                "owned_by": "momu-colab",
+                "owned_by": f"momu-{key_info['username']}",
             }
         )
     return {"object": "list", "data": data}
@@ -928,16 +1112,16 @@ async def openai_list_models(key_info: Dict[str, Any] = Depends(require_openai_k
 
 @app.post("/v1/chat/completions")
 async def openai_chat_completions(request: Request, key_info: Dict[str, Any] = Depends(require_openai_key)):
-    w = state.get_active_worker()
+    uid = key_info["user_id"]
+    w = state.get_active_worker(uid)
     if not w or w.telemetry.get("model_status") != "ready":
-        raise HTTPException(status_code=503, detail="No ready model loaded on MoMu Colab worker")
+        raise HTTPException(status_code=503, detail="No ready model loaded on your MoMu Colab worker")
 
     body = await request.json()
     messages = body.get("messages") or []
     max_tokens = int(body.get("max_tokens", 512) or 512)
     temperature = float(body.get("temperature", 0.7) or 0.7)
 
-    # Support OpenAI image_url blocks (data:image/... base64) by saving to temp media
     media_url = None
     media_type = None
     clean_messages = []
@@ -957,7 +1141,7 @@ async def openai_chat_completions(request: Request, key_info: Dict[str, Any] = D
                         dest = MEDIA_DIR / f"{mid}{ext}"
                         raw_bytes = base64.b64decode(b64)
                         dest.write_bytes(raw_bytes)
-                        db.save_media_record(mid, f"{mid}{ext}", hdr.replace("data:", ""), len(raw_bytes), str(dest))
+                        db.save_media_record(uid, mid, f"{mid}{ext}", hdr.replace("data:", ""), len(raw_bytes), str(dest))
                         media_url = f"{PUBLIC_BASE_URL}/api/media/{mid}?code={w.pair_code}"
                         media_type = "image"
                     elif img_u.startswith("http"):
@@ -1008,9 +1192,10 @@ async def openai_chat_completions(request: Request, key_info: Dict[str, Any] = D
 
 @app.post("/v1/images/generations")
 async def openai_images_generations(request: Request, key_info: Dict[str, Any] = Depends(require_openai_key)):
-    w = state.get_active_worker()
+    uid = key_info["user_id"]
+    w = state.get_active_worker(uid)
     if not w or w.telemetry.get("model_status") != "ready":
-        raise HTTPException(status_code=503, detail="No ready image model loaded on MoMu Colab worker")
+        raise HTTPException(status_code=503, detail="No ready image model loaded on your MoMu Colab worker")
 
     body = await request.json()
     prompt = body.get("prompt", "")
@@ -1030,7 +1215,9 @@ async def openai_images_generations(request: Request, key_info: Dict[str, Any] =
         raise HTTPException(status_code=500, detail=res.get("error") or "Image generation failed")
 
     rec = db.get_media_record(res["media_id"])
-    b64_data = base64.b64encode(Path(rec["file_path"]).read_bytes()).decode("ascii") if rec else ""
+    if not rec or rec.get("user_id") != uid:
+        raise HTTPException(status_code=404, detail="Generated image not found")
+    b64_data = base64.b64encode(Path(rec["file_path"]).read_bytes()).decode("ascii")
     return {
         "created": int(time.time()),
         "data": [{"b64_json": b64_data, "url": f"{PUBLIC_BASE_URL}/api/media/{res['media_id']}"}],
@@ -1039,9 +1226,10 @@ async def openai_images_generations(request: Request, key_info: Dict[str, Any] =
 
 @app.post("/v1/audio/speech")
 async def openai_audio_speech(request: Request, key_info: Dict[str, Any] = Depends(require_openai_key)):
-    w = state.get_active_worker()
+    uid = key_info["user_id"]
+    w = state.get_active_worker(uid)
     if not w or w.telemetry.get("model_status") != "ready":
-        raise HTTPException(status_code=503, detail="No ready audio model loaded on MoMu Colab worker")
+        raise HTTPException(status_code=503, detail="No ready audio model loaded on your MoMu Colab worker")
 
     body = await request.json()
     prompt = body.get("input") or body.get("prompt") or ""
@@ -1055,6 +1243,8 @@ async def openai_audio_speech(request: Request, key_info: Dict[str, Any] = Depen
     if not res.get("ok") or not res.get("media_id"):
         raise HTTPException(status_code=500, detail=res.get("error") or "Audio generation failed")
     rec = db.get_media_record(res["media_id"])
+    if not rec or rec.get("user_id") != uid:
+        raise HTTPException(status_code=404, detail="Generated audio not found")
     return FileResponse(rec["file_path"], media_type=rec["content_type"], filename=rec["filename"])
 
 
@@ -1063,16 +1253,17 @@ async def openai_audio_transcriptions(
     file: UploadFile = File(...),
     key_info: Dict[str, Any] = Depends(require_openai_key),
 ):
-    w = state.get_active_worker()
+    uid = key_info["user_id"]
+    w = state.get_active_worker(uid)
     if not w or w.telemetry.get("model_status") != "ready":
-        raise HTTPException(status_code=503, detail="No ready audio model loaded on MoMu Colab worker")
+        raise HTTPException(status_code=503, detail="No ready audio model loaded on your MoMu Colab worker")
 
     ext = Path(file.filename or "audio.wav").suffix[:10] or ".wav"
     mid = f"med_{uuid.uuid4().hex[:14]}"
     dest = MEDIA_DIR / f"{mid}{ext}"
     raw_bytes = await file.read()
     dest.write_bytes(raw_bytes)
-    db.save_media_record(mid, file.filename or f"{mid}{ext}", file.content_type or "audio/wav", len(raw_bytes), str(dest))
+    db.save_media_record(uid, mid, file.filename or f"{mid}{ext}", file.content_type or "audio/wav", len(raw_bytes), str(dest))
 
     res = await state.dispatch_job(
         w,

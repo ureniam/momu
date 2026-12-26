@@ -158,12 +158,22 @@ textarea{resize:vertical;min-height:76px}
         <p class="sub">Colab GPU AI Broker &amp; OpenAI Gateway</p>
       </div>
     </div>
-    <p class="muted" style="margin-bottom:14px">Sign in with your MoMu Broker credentials to control your Google Colab GPU, HuggingFace models, multimodal Studio, and API keys from any browser.</p>
+    <p class="muted" style="margin-bottom:14px">Create your own private account or sign in to isolate your Colab GPU, HuggingFace token, API keys, and media.</p>
+    <div class="row" style="margin-bottom:12px">
+      <button type="button" id="modeLoginBtn" class="btn btn-sm btn-green" style="flex:1">Sign In</button>
+      <button type="button" id="modeSignupBtn" class="btn btn-sm" style="flex:1">Create Account</button>
+    </div>
     <form id="loginForm">
       <label class="fld" for="loginUser">Username</label>
-      <input id="loginUser" type="text" autocomplete="username" placeholder="Username" required>
+      <input id="loginUser" type="text" autocomplete="username" placeholder="e.g. rahim_gpu" minlength="3" maxlength="32" required>
       <label class="fld" for="loginPass">Password</label>
-      <input id="loginPass" type="password" autocomplete="current-password" placeholder="Password" required>
+      <input id="loginPass" type="password" autocomplete="current-password" placeholder="Min 6 characters" minlength="6" required>
+      <label id="confirmWrap" class="hidden fld" for="loginPassConfirm" style="margin-top:10px">Confirm Password</label>
+      <input id="loginPassConfirm" class="hidden" type="password" autocomplete="new-password" placeholder="Repeat password" minlength="6">
+      <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--muted);cursor:pointer">
+        <input id="rememberCheck" type="checkbox" checked style="width:auto;margin:0">
+        <span>Keep me signed in (auto-remember for 30 days)</span>
+      </label>
       <div id="loginErr" class="muted" style="color:var(--red);margin-top:8px;min-height:18px"></div>
       <button type="submit" id="loginBtn" class="btn btn-green btn-full" style="margin-top:8px;padding:12px">Sign In to MoMu Broker</button>
     </form>
@@ -189,8 +199,10 @@ textarea{resize:vertical;min-height:76px}
       <button class="nav-btn" data-tab="models">HF Models (Green/Red)</button>
       <button class="nav-btn" data-tab="studio">Multimodal Studio</button>
       <button class="nav-btn" data-tab="keys">API Keys (/v1)</button>
+      <button class="nav-btn hidden" id="adminNavBtn" data-tab="admin">Admin Users</button>
     </nav>
     <div class="sidebar-foot">
+      <div id="accountBadge" class="tag" style="justify-content:center;text-align:center;margin-bottom:4px">@user</div>
       <button id="notifBtn" class="btn btn-sm btn-full">Enable Ready Alerts</button>
       <a class="btn btn-sm btn-full" href="/apk">Android APK (Latest)</a>
       <button id="logoutBtn" class="btn btn-sm btn-red btn-full">Sign Out</button>
@@ -412,7 +424,7 @@ textarea{resize:vertical;min-height:76px}
           <h2>OpenAI-Compatible API Gateway</h2>
           <p class="muted">Use generated <span class="mono">sk-momu-...</span> keys inside Tanzia, Hermes, Cursor, SillyTavern, or Python scripts -- routed directly to your live Colab GPU model.</p>
           <div class="between" style="margin-top:10px">
-            <div class="code-box" id="v1UrlBox" style="flex:1">https://momu.duckdns.org/v1</div>
+            <div class="code-box" id="v1UrlBox" style="flex:1">https://mk.momumo.shop/v1</div>
             <button id="copyV1Btn" class="btn">Copy Base URL</button>
           </div>
         </div>
@@ -441,6 +453,20 @@ textarea{resize:vertical;min-height:76px}
           <div id="keysList" style="display:flex;flex-direction:column;gap:8px"></div>
         </div>
       </section>
+
+      <!-- ==================== TAB 5: ADMIN USERS (ADMIN ONLY) ==================== -->
+      <section id="tab-admin" class="hidden">
+        <div class="card">
+          <div class="between" style="margin-bottom:10px">
+            <div>
+              <h2>Registered Users (Admin Overview)</h2>
+              <div class="muted">Aggregate status only. Other users' HF tokens, API keys, pairing codes, and media stay strictly isolated.</div>
+            </div>
+            <button id="refreshAdminBtn" class="btn btn-sm">Refresh</button>
+          </div>
+          <div id="adminUsersList" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+      </section>
     </main>
   </div>
 </div>
@@ -459,7 +485,9 @@ textarea{resize:vertical;min-height:76px}
 (() => {
   const $ = (id) => document.getElementById(id);
   const state = {
-    token: localStorage.getItem('momu_token') || '',
+    token: localStorage.getItem('momu_token') || sessionStorage.getItem('momu_token') || '',
+    user: null,
+    authMode: 'login',
     tab: 'connect',
     status: null,
     pairing: null,
@@ -475,6 +503,16 @@ textarea{resize:vertical;min-height:76px}
     lastRawKey: '',
     pollTimer: null
   };
+
+  function setStoredToken(token, remember) {
+    state.token = token || '';
+    localStorage.removeItem('momu_token');
+    sessionStorage.removeItem('momu_token');
+    if (token) {
+      if (remember) localStorage.setItem('momu_token', token);
+      else sessionStorage.setItem('momu_token', token);
+    }
+  }
 
   function toast(msg) {
     const el = $('toast');
@@ -546,17 +584,26 @@ textarea{resize:vertical;min-height:76px}
     let data = {};
     try { data = JSON.parse(txt); } catch { data = { detail: txt }; }
     if (!r.ok) {
-      if (r.status === 401 && path !== '/api/auth/login') {
-        logout();
+      if (r.status === 401 && path !== '/api/auth/login' && path !== '/api/auth/register') {
+        logout(false);
       }
       throw new Error(data.detail || ('HTTP ' + r.status));
     }
     return data;
   }
 
+  function applyUserUI() {
+    const u = state.user;
+    const isAdmin = !!(u && u.role === 'admin');
+    $('adminNavBtn').classList.toggle('hidden', !isAdmin);
+    $('accountBadge').textContent = u ? ('@' + u.username + ' (' + String(u.role || 'user').toUpperCase() + ')') : '@user';
+    $('accountBadge').className = 'tag ' + (isAdmin ? 'green' : 'cyan');
+  }
+
   function switchTab(tab) {
+    if (tab === 'admin' && !(state.user && state.user.role === 'admin')) tab = 'connect';
     state.tab = tab;
-    ['connect', 'models', 'studio', 'keys'].forEach((t) => {
+    ['connect', 'models', 'studio', 'keys', 'admin'].forEach((t) => {
       $('tab-' + t).classList.toggle('hidden', t !== tab);
     });
     document.querySelectorAll('[data-tab]').forEach((b) => {
@@ -564,6 +611,7 @@ textarea{resize:vertical;min-height:76px}
     });
     if (tab === 'models') loadModels();
     if (tab === 'keys') loadKeys();
+    if (tab === 'admin') loadAdminUsers();
   }
 
   function showLoggedIn(yes) {
@@ -571,6 +619,8 @@ textarea{resize:vertical;min-height:76px}
     $('appShell').classList.toggle('hidden', !yes);
     $('mobileNav').classList.toggle('hidden', !yes);
     if (yes) {
+      $('v1UrlBox').textContent = state.v1Base;
+      applyUserUI();
       refreshAll();
       startPolling();
     } else {
@@ -578,10 +628,65 @@ textarea{resize:vertical;min-height:76px}
     }
   }
 
-  function logout() {
-    state.token = '';
-    localStorage.removeItem('momu_token');
+  async function logout(notifyServer = true) {
+    const oldToken = state.token;
+    if (notifyServer && oldToken) {
+      try {
+        await fetch('/api/auth/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + oldToken } });
+      } catch {}
+    }
+    setStoredToken('', true);
+    state.user = null;
+    state.status = null;
+    state.pairing = null;
+    state.messages = [];
+    state.lastRawKey = '';
+    $('newKeyResult').classList.add('hidden');
+    $('newKeyRaw').textContent = '';
+    $('keysList').innerHTML = '';
+    $('adminUsersList').innerHTML = '';
+    switchTab('connect');
     showLoggedIn(false);
+  }
+
+  async function loadAdminUsers() {
+    try {
+      const res = await api('/api/admin/users');
+      const wrap = $('adminUsersList');
+      wrap.innerHTML = '';
+      (res.users || []).forEach((u) => {
+        const row = document.createElement('div');
+        row.className = 'card';
+        row.style.margin = '0';
+        row.style.padding = '12px';
+        const gpuLabel = u.worker_online ? ('GPU ONLINE (' + (u.gpu_name || 'GPU') + ')') : 'GPU Offline';
+        row.innerHTML =
+          '<div class="between" style="flex-wrap:wrap;gap:8px">' +
+            '<div>' +
+              '<b>@' + escapeHtml(u.username) + '</b> ' +
+              '<span class="tag ' + (u.role === 'admin' ? 'green' : 'cyan') + '">' + escapeHtml(u.role.toUpperCase()) + '</span> ' +
+              '<span class="tag ' + (u.worker_online ? 'green' : '') + '">' + escapeHtml(gpuLabel) + '</span> ' +
+              '<span class="tag ' + (u.hf_connected ? 'amber' : '') + '">' + (u.hf_connected ? 'HF Connected' : 'HF Off') + '</span>' +
+              '<div class="muted mono" style="font-size:11px;margin-top:4px">Keys: ' + u.key_count + ' | Media: ' + u.media_count + ' | Jobs: ' + u.job_count + '</div>' +
+            '</div>' +
+            (u.id !== (state.user && state.user.user_id) ? '<button class="btn btn-sm btn-red" data-del-user="' + escapeHtml(u.id) + '">Delete User</button>' : '<span class="tag green">You</span>') +
+          '</div>';
+        const delBtn = row.querySelector('[data-del-user]');
+        if (delBtn) {
+          delBtn.addEventListener('click', async () => {
+            if (!confirm('Delete user @' + u.username + ' and all their keys/media/pairing?')) return;
+            try {
+              await api('/api/admin/users/' + encodeURIComponent(u.id), { method: 'DELETE' });
+              toast('Deleted @' + u.username);
+              loadAdminUsers();
+            } catch (e) { toast('Delete failed: ' + e.message); }
+          });
+        }
+        wrap.appendChild(row);
+      });
+    } catch (e) {
+      toast('Admin load error: ' + e.message);
+    }
   }
 
   function renderStatus(st) {
@@ -847,20 +952,44 @@ textarea{resize:vertical;min-height:76px}
   }
 
   // ==================== EVENT WIRING ====================
+  function setAuthMode(mode) {
+    state.authMode = mode;
+    const isSignup = mode === 'signup';
+    $('modeLoginBtn').className = 'btn btn-sm ' + (isSignup ? '' : 'btn-green');
+    $('modeSignupBtn').className = 'btn btn-sm ' + (isSignup ? 'btn-green' : '');
+    $('confirmWrap').classList.toggle('hidden', !isSignup);
+    $('loginPassConfirm').classList.toggle('hidden', !isSignup);
+    $('loginPassConfirm').required = isSignup;
+    $('loginPass').autocomplete = isSignup ? 'new-password' : 'current-password';
+    $('loginBtn').textContent = isSignup ? 'Create Account & Start' : 'Sign In to MoMu Broker';
+    $('loginErr').textContent = '';
+  }
+  $('modeLoginBtn').addEventListener('click', () => setAuthMode('login'));
+  $('modeSignupBtn').addEventListener('click', () => setAuthMode('signup'));
+
   $('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     $('loginErr').textContent = '';
+    const uname = $('loginUser').value.trim();
+    const pass = $('loginPass').value;
+    const remember = $('rememberCheck').checked;
+    if (state.authMode === 'signup' && pass !== $('loginPassConfirm').value) {
+      $('loginErr').textContent = 'Passwords do not match.';
+      return;
+    }
     $('loginBtn').disabled = true;
     try {
-      const res = await api('/api/auth/login', {
+      const endpoint = state.authMode === 'signup' ? '/api/auth/register' : '/api/auth/login';
+      const res = await api(endpoint, {
         method: 'POST',
-        json: { username: $('loginUser').value.trim(), password: $('loginPass').value }
+        json: { username: uname, password: pass, remember }
       });
-      state.token = res.token;
-      localStorage.setItem('momu_token', res.token);
+      setStoredToken(res.token, remember);
+      state.user = { user_id: res.user_id, username: res.username, role: res.role };
       $('loginPass').value = '';
+      $('loginPassConfirm').value = '';
       showLoggedIn(true);
-      toast('Signed in to MoMu Web Studio!');
+      toast(state.authMode === 'signup' ? ('Account @' + res.username + ' created!') : ('Welcome back, @' + res.username + '!'));
     } catch (err) {
       $('loginErr').textContent = err.message;
     } finally {
@@ -869,7 +998,8 @@ textarea{resize:vertical;min-height:76px}
   });
 
   document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-  $('logoutBtn').addEventListener('click', logout);
+  $('logoutBtn').addEventListener('click', () => logout(true));
+  $('refreshAdminBtn').addEventListener('click', loadAdminUsers);
   $('refreshBtn').addEventListener('click', refreshAll);
   $('goModelsBtn').addEventListener('click', () => switchTab('models'));
   $('progGoStudioBtn').addEventListener('click', () => switchTab('studio'));
@@ -1045,8 +1175,20 @@ textarea{resize:vertical;min-height:76px}
     copyText(cmd, 'curl snippet copied!');
   });
 
-  // Boot
-  showLoggedIn(!!state.token);
+  // Boot: auto-remember login by verifying saved session token
+  (async () => {
+    if (!state.token) {
+      showLoggedIn(false);
+      return;
+    }
+    try {
+      const me = await api('/api/auth/me');
+      state.user = { user_id: me.user_id, username: me.username, role: me.role };
+      showLoggedIn(true);
+    } catch {
+      showLoggedIn(false);
+    }
+  })();
 })();
 </script>
 </body>

@@ -27,6 +27,14 @@ class PrefsStore(context: Context) {
         get() = prefs.getString("username", "") ?: ""
         set(value) = prefs.edit().putString("username", value).apply()
 
+    var userRole: String
+        get() = prefs.getString("user_role", "user") ?: "user"
+        set(value) = prefs.edit().putString("user_role", value).apply()
+
+    var rememberLogin: Boolean
+        get() = prefs.getBoolean("remember_login", true)
+        set(value) = prefs.edit().putBoolean("remember_login", value).apply()
+
     var hfToken: String
         get() = prefs.getString("hf_token", "") ?: ""
         set(value) = prefs.edit().putString("hf_token", value.trim()).apply()
@@ -46,10 +54,10 @@ class PrefsStore(context: Context) {
     fun isLoggedIn(): Boolean = sessionToken.isNotBlank()
 
     fun clearSession() {
-        prefs.edit().remove("session_token").apply()
+        prefs.edit().remove("session_token").remove("user_role").remove("hf_token").remove("hf_username").apply()
     }
 
     companion object {
-        const val DEFAULT_BROKER_URL = "https://momu.duckdns.org"
+        const val DEFAULT_BROKER_URL = "https://mk.momumo.shop"
     }
 }

@@ -40,7 +40,8 @@ fun ConnectScreen(
     pairing: PairingInfo,
     keepAliveOn: Boolean,
     busy: Boolean,
-    onLogin: (brokerUrl: String, username: String, password: String) -> Unit,
+    onLogin: (brokerUrl: String, username: String, password: String, remember: Boolean) -> Unit,
+    onRegister: (brokerUrl: String, username: String, password: String, remember: Boolean) -> Unit,
     onLogout: () -> Unit,
     onVerifyHf: (token: String) -> Unit,
     onDisconnectHf: () -> Unit,
@@ -60,6 +61,9 @@ fun ConnectScreen(
     var brokerUrl by remember { mutableStateOf(prefs.brokerUrl) }
     var username by remember { mutableStateOf(prefs.username) }
     var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var rememberLogin by remember { mutableStateOf(prefs.rememberLogin) }
+    var isSignupMode by remember { mutableStateOf(false) }
     var hfTokenInput by remember { mutableStateOf(prefs.hfToken) }
     var directEnabled by remember { mutableStateOf(prefs.directMode) }
     var directUrlInput by remember { mutableStateOf(prefs.directUrl) }
@@ -104,19 +108,51 @@ fun ConnectScreen(
         }
 
         if (!isLoggedIn) {
-            // Broker Sign-In Card
+            // Broker Sign-In / Create Account Card
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardSlate),
                 border = BorderStroke(1.dp, BorderHairline),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Connect to MoMu Broker", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Text(
-                        "Sign in once to link your Google Colab GPU, HuggingFace account, and API keys.",
+                        if (isSignupMode) "Create MoMu Account" else "Sign In to MoMu Broker",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp
+                    )
+                    Text(
+                        "Each account has strictly isolated Colab GPU pairing, HuggingFace token, API keys, and media.",
                         fontSize = 13.sp,
                         color = TextSecondary
                     )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (!isSignupMode) {
+                            Button(
+                                onClick = { isSignupMode = false },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp)
+                            ) { Text("Sign In") }
+                            OutlinedButton(
+                                onClick = { isSignupMode = true },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp)
+                            ) { Text("Create Account") }
+                        } else {
+                            OutlinedButton(
+                                onClick = { isSignupMode = false },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp)
+                            ) { Text("Sign In") }
+                            Button(
+                                onClick = { isSignupMode = true },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp)
+                            ) { Text("Create Account") }
+                        }
+                    }
                     OutlinedTextField(
                         value = brokerUrl,
                         onValueChange = { brokerUrl = it },
@@ -127,21 +163,53 @@ fun ConnectScreen(
                     OutlinedTextField(
                         value = username,
                         onValueChange = { username = it },
-                        label = { Text("Username") },
+                        label = { Text("Username (3-32 chars)") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = password,
                         onValueChange = { password = it },
-                        label = { Text("Password") },
+                        label = { Text("Password (min 6 chars)") },
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    if (isSignupMode) {
+                        OutlinedTextField(
+                            value = confirmPassword,
+                            onValueChange = { confirmPassword = it },
+                            label = { Text("Confirm Password") },
+                            visualTransformation = PasswordVisualTransformation(),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Remember login (auto sign-in)", fontSize = 13.sp, color = TextSecondary)
+                        Switch(
+                            checked = rememberLogin,
+                            onCheckedChange = { rememberLogin = it }
+                        )
+                    }
                     Button(
-                        onClick = { onLogin(brokerUrl, username, password) },
-                        enabled = !busy && brokerUrl.isNotBlank() && username.isNotBlank() && password.isNotBlank(),
+                        onClick = {
+                            if (isSignupMode) {
+                                if (password != confirmPassword) {
+                                    onToast("Passwords do not match")
+                                } else {
+                                    onRegister(brokerUrl, username, password, rememberLogin)
+                                }
+                            } else {
+                                onLogin(brokerUrl, username, password, rememberLogin)
+                            }
+                        },
+                        enabled = !busy && brokerUrl.isNotBlank() && username.isNotBlank() && password.length >= 6 &&
+                            (!isSignupMode || confirmPassword.isNotBlank()),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
@@ -150,9 +218,9 @@ fun ConnectScreen(
                         if (busy) {
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.Black)
                         } else {
-                            Icon(Icons.Default.Login, contentDescription = null)
+                            Icon(if (isSignupMode) Icons.Default.PersonAdd else Icons.Default.Login, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text("Sign In to Broker", fontWeight = FontWeight.Bold)
+                            Text(if (isSignupMode) "Create Account & Connect" else "Sign In to Broker", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -530,7 +598,7 @@ fun ConnectScreen(
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text("Direct Tunnel Fallback Mode", fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                            Text("Use direct Cloudflare/ngrok URL instead of elaine Broker", fontSize = 11.sp, color = TextSecondary)
+                            Text("Use direct Cloudflare/ngrok URL instead of central Broker", fontSize = 11.sp, color = TextSecondary)
                         }
                         Switch(
                             checked = directEnabled,
@@ -558,6 +626,11 @@ fun ConnectScreen(
                         }
                     }
                     HorizontalDivider(color = BorderHairline)
+                    Text(
+                        "Signed in as @${prefs.username} (${prefs.userRole.uppercase()})",
+                        fontSize = 12.sp,
+                        color = AccentCyan
+                    )
                     OutlinedButton(
                         onClick = onLogout,
                         modifier = Modifier.fillMaxWidth(),

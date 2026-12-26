@@ -45,7 +45,7 @@ data class WorkerStatus(
 
 data class PairingInfo(
     val code: String = "",
-    val brokerUrl: String = "https://momu.duckdns.org",
+    val brokerUrl: String = "https://mk.momumo.shop",
     val launcherUrl: String = "",
     val notebookDownloadUrl: String = "",
     val colabCreateUrl: String = "https://colab.research.google.com/#create=true",

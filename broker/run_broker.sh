@@ -9,7 +9,9 @@ if [ -f /root/momu-broker/.env ]; then
   set +a
 fi
 
-export MOMU_PUBLIC_URL="${MOMU_PUBLIC_URL:-https://momu.duckdns.org}"
+export MOMU_PUBLIC_URL="${MOMU_PUBLIC_URL:-https://mk.momumo.shop}"
+export MOMU_AUTH_ENABLED="${MOMU_AUTH_ENABLED:-true}"
+export MOMU_ALLOW_SIGNUP="${MOMU_ALLOW_SIGNUP:-true}"
 export MOMU_DB_PATH="/root/momu-broker/momu.db"
 export MOMU_MEDIA_DIR="/root/momu-broker/media"
 export MOMU_COLAB_DIR="/root/momu-broker/colab"

@@ -46,12 +46,13 @@ class BrokerApi(private val prefs: PrefsStore) {
         }
     }
 
-    suspend fun login(brokerUrl: String, username: String, password: String): Pair<String, String> =
+    suspend fun login(brokerUrl: String, username: String, password: String, remember: Boolean = true): Pair<String, String> =
         withContext(Dispatchers.IO) {
             val cleanUrl = brokerUrl.trim().trimEnd('/')
             val payload = JSONObject()
                 .put("username", username.trim())
                 .put("password", password)
+                .put("remember", remember)
             val req = Request.Builder()
                 .url("$cleanUrl/api/auth/login")
                 .post(payload.toString().toRequestBody(jsonMedia))
@@ -60,10 +61,51 @@ class BrokerApi(private val prefs: PrefsStore) {
             val token = obj.getString("token")
             val pairCode = obj.optString("pairing_code", "")
             prefs.brokerUrl = cleanUrl
-            prefs.username = username.trim()
+            prefs.username = obj.optString("username", username.trim())
+            prefs.userRole = obj.optString("role", "user")
+            prefs.rememberLogin = remember
             prefs.sessionToken = token
             Pair(token, pairCode)
         }
+
+    suspend fun register(brokerUrl: String, username: String, password: String, remember: Boolean = true): Pair<String, String> =
+        withContext(Dispatchers.IO) {
+            val cleanUrl = brokerUrl.trim().trimEnd('/')
+            val payload = JSONObject()
+                .put("username", username.trim())
+                .put("password", password)
+                .put("remember", remember)
+            val req = Request.Builder()
+                .url("$cleanUrl/api/auth/register")
+                .post(payload.toString().toRequestBody(jsonMedia))
+                .build()
+            val obj = executeJson(req)
+            val token = obj.getString("token")
+            val pairCode = obj.optString("pairing_code", "")
+            prefs.brokerUrl = cleanUrl
+            prefs.username = obj.optString("username", username.trim())
+            prefs.userRole = obj.optString("role", "user")
+            prefs.rememberLogin = remember
+            prefs.sessionToken = token
+            Pair(token, pairCode)
+        }
+
+    suspend fun authMe(): JSONObject = withContext(Dispatchers.IO) {
+        val req = authBuilder("/api/auth/me").get().build()
+        val obj = executeJson(req)
+        prefs.username = obj.optString("username", prefs.username)
+        prefs.userRole = obj.optString("role", prefs.userRole)
+        obj
+    }
+
+    suspend fun logout() = withContext(Dispatchers.IO) {
+        runCatching {
+            val req = authBuilder("/api/auth/logout")
+                .post("{}".toRequestBody(jsonMedia))
+                .build()
+            client.newCall(req).execute().close()
+        }
+    }
 
     suspend fun verifyHfToken(hfToken: String): String = withContext(Dispatchers.IO) {
         val payload = JSONObject()

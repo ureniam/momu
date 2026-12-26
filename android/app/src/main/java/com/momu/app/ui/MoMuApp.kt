@@ -167,13 +167,28 @@ fun MoMuApp(
         }
     }
 
-    // Initial load when logged in
+    // Initial load when logged in (validate saved session token automatically)
     LaunchedEffect(isLoggedIn) {
         if (isLoggedIn) {
-            refreshStatusOnce()
-            refreshPairing()
-            refreshModels()
-            refreshKeys()
+            runCatching { api.authMe() }
+                .onSuccess {
+                    refreshStatusOnce()
+                    refreshPairing()
+                    refreshModels()
+                    refreshKeys()
+                }
+                .onFailure { err ->
+                    if ((err.message ?: "").contains("401")) {
+                        prefs.clearSession()
+                        isLoggedIn = false
+                        toast("Session expired. Please sign in again.")
+                    } else {
+                        refreshStatusOnce()
+                        refreshPairing()
+                        refreshModels()
+                        refreshKeys()
+                    }
+                }
         }
     }
 
@@ -378,21 +393,39 @@ fun MoMuApp(
                     pairing = pairing,
                     keepAliveOn = keepAliveRunning,
                     busy = busy,
-                    onLogin = { url, user, pass ->
+                    onLogin = { url, user, pass, remember ->
                         scope.launch {
                             busy = true
-                            runCatching { api.login(url, user, pass) }
+                            runCatching { api.login(url, user, pass, remember) }
                                 .onSuccess {
                                     isLoggedIn = true
-                                    toast("Signed in to MoMu Broker!")
+                                    toast("Welcome back, @${prefs.username}!")
                                 }
                                 .onFailure { toast("Sign in failed: ${it.message}") }
                             busy = false
                         }
                     },
+                    onRegister = { url, user, pass, remember ->
+                        scope.launch {
+                            busy = true
+                            runCatching { api.register(url, user, pass, remember) }
+                                .onSuccess {
+                                    isLoggedIn = true
+                                    toast("Account @${prefs.username} created!")
+                                }
+                                .onFailure { toast("Sign up failed: ${it.message}") }
+                            busy = false
+                        }
+                    },
                     onLogout = {
                         runCatching { ColabKeepAliveService.stop(ctx) }
+                        scope.launch { api.logout() }
                         prefs.clearSession()
+                        messages = emptyList()
+                        apiKeys = emptyList()
+                        newlyCreatedKey = null
+                        status = WorkerStatus()
+                        pairing = PairingInfo()
                         isLoggedIn = false
                         activeTab = "connect"
                         toast("Signed out")

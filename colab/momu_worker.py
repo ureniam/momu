@@ -783,7 +783,7 @@ class MoMuWorker:
 
 def main():
     parser = argparse.ArgumentParser(description="MoMu Colab GPU Worker")
-    parser.add_argument("--broker", default=os.environ.get("MOMU_BROKER_URL", "https://momu.duckdns.org"))
+    parser.add_argument("--broker", default=os.environ.get("MOMU_BROKER_URL", "https://mk.momumo.shop"))
     parser.add_argument("--code", required=True, help="Pairing code from MoMu Android App")
     args = parser.parse_args()
 
